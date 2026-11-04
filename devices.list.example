@@ -1,0 +1,47 @@
+# The boards on this bench: `name  MAC  [hub  port]  [flags]  owner=<project>  [# why]`.
+#
+# **One list for the bench, kept here.** Copy to `devices.list` (gitignored)
+# and put your own in, then link each project to it, so every project's tools
+# read the same file:
+#
+#     cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
+#
+# Every script that can write to or power-cycle a device looks the board up here
+# first, because /dev/ttyACM<n> numbering shuffles between plug-ins and a guard
+# keyed to anything but the MAC is one replug away from protecting the wrong
+# device.
+#
+# The MAC is on the by-id path the board enumerates as, and `tools/power.sh
+# list` prints every board it can see:
+#
+#     ls /dev/serial/by-id/
+#     usb-Espressif_USB_JTAG_serial_debug_unit_AA:BB:CC:DD:EE:FF-if00
+#                                              ^^^^^^^^^^^^^^^^^
+#
+# A board with no MAC -- a small sensor flashed over a debug probe -- carries the
+# id it derives from its die in the MAC's column, as the panel prints it.
+#
+# `hub` and `port` are optional: `power.sh` finds them in sysfs while the board
+# is plugged in, which is where the truth is. Recorded, they are what lets it
+# cut a board that has stopped enumerating.
+#
+# ## owner
+#
+#   owner=<project>   the project whose board it is: the name of its directory,
+#                     `moisture`, `lightning`, `color_point`. Any other
+#                     project's scripts refuse it, and so does a script run
+#                     from no project at all. An entry with no owner is the
+#                     bench's, any project's to use.
+#
+# ## flags
+#
+#   forbidden   never write to it, never cut its power, wherever it is plugged
+#               -- its owner's scripts included. For a live device whose
+#               interruption costs more than the convenience of reaching it.
+#               The text after `#` is quoted back when a script refuses.
+#
+# A bare `power.sh` with no name takes the asking project's first entry.
+
+# name       MAC                  flags       owner            # why
+example      AA:BB:CC:DD:EE:FF                owner=moisture
+# other      11:22:33:44:55:66    forbidden   owner=lightning  # somebody else's, and running

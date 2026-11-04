@@ -22,3 +22,8 @@ rustc-ice-*.txt
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+# The bench's boards and the private values the privacy check looks for --
+# local to this bench, never in a repository. See devices.list.example.
+devices.list
+private.list

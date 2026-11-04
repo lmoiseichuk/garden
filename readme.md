@@ -42,7 +42,40 @@ the device's own table, with `terminal` supplying only the ones every device
 shares. A project's own commands live in that project -- moisture's 433 `rate`
 command is in its `ook433`.
 
-## Using them
+## The bench: one device list, and the tools that read it
+
+Every project here shares one bench -- the same hubs, the same kind of port --
+and each project used to keep its own `devices.list`, saying different things
+about the same boards. Now there is one:
+
+| File | What it is |
+|---|---|
+| `devices.list` | **the bench's boards, every project's**: `name MAC [hub port] [flags] owner=<project> [# why]`. Gitignored: the MACs are this bench's, never a repository's |
+| `devices.list.example` | the format, and what `owner=` and `forbidden` mean |
+| `tools/board.sh` | sourced by scripts: a board's MAC, name, location, flags and owner -- and whether the asking project may touch it |
+| `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows every board, its owner and whether it is present |
+
+**A board another project owns is refused**, as one flagged `forbidden` is --
+by MAC, so the refusal holds wherever the board is plugged in. A script run
+from no project at all refuses every owned board: failing closed is the point.
+
+A project links its `devices.list` to this one and keeps its `tools/power.sh`
+and `tools/board.sh` as two-line wrappers that name the project and run
+garden's:
+
+```
+cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
+```
+
+```bash
+# <project>/tools/power.sh
+BOARD_PROJECT=<project> exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../garden/tools/power.sh" "$@"
+```
+
+Moisture runs this way. Lightning, color_point and wren-rs still keep their own
+lists and tools, and move over one at a time.
+
+## Using the crates
 
 A project depends on a crate by path, with this repository checked out beside
 it:
