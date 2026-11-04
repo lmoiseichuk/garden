@@ -1,4 +1,4 @@
-//! moisture project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
 //! Kind 9, [`crate::kind::DEVICE`]: what the panel knows about one device, or
 //! about one machine type, as `key=value` text.
@@ -29,7 +29,7 @@
 //! receiver's value as it was; a key with an empty value clears it; and a key
 //! the receiver does not know is passed over** -- which is how the format grows:
 //! a new key, never a new layout. What every key means, its unit and what its
-//! absence means are in `doc/msp.md`, and a test below checks that that table
+//! absence means are in `msp.md`, and a test below checks that that table
 //! names exactly [`key::ALL`].
 //!
 //! ## More than one frame
@@ -85,7 +85,7 @@
 //! * **A request** ([`request`], [`request_payload`]): the wingman asking the
 //!   panel for a profile, as the same kind with the wanted keys' values empty.
 //!
-//! What each means, and when it is sent, is in `doc/msp.md`.
+//! What each means, and when it is sent, is in `msp.md`.
 //!
 //! **Nothing here allocates.** This crate is linked by the small sensor, which
 //! has 2 KB of RAM and no heap, so a payload is a fixed array and the reader
@@ -102,7 +102,7 @@ pub const SEPARATOR: u8 = b'=';
 /// What separates one pair from the next.
 pub const LINE_END: u8 = b'\n';
 
-/// The keys this protocol defines. Their meaning is in `doc/msp.md`.
+/// The keys this protocol defines. Their meaning is in `msp.md`.
 ///
 /// **Full words, grouped by what they describe**, with the unit last. A key is
 /// one or more printable ASCII characters other than a space and `=`.
@@ -769,7 +769,7 @@ pub const LINK_433: &str = "433";
 /// there is none -- a frame off 433 has none; `link` is the panel's word for
 /// how it heard it, [`LINK_433`] or `nr` / `lr` with the ESP-NOW channel
 /// (`nr1`). The caller encodes it as a [`kind::DEVICE`] frame under the
-/// machine id of the datagram's sender -- see `doc/msp.md`, type 9, for what
+/// machine id of the datagram's sender -- see `msp.md`, type 9, for what
 /// a receiver does with the frames behind it.
 ///
 /// **Two short pairs, because a heading rides every forward**: 33 bytes of
@@ -1745,15 +1745,15 @@ mod tests {
         }
     }
 
-    /// **The table in doc/msp.md names exactly these keys.** Counts are
+    /// **The table in msp.md names exactly these keys.** Counts are
     /// counted rather than asserted, and the same goes for lists: a key added
     /// here and not documented, or documented and not defined, fails here
     /// rather than drifting.
     #[test]
     fn the_documented_keys_are_the_defined_keys() {
         // `include_str!` reads the file at compile time, relative to this one.
-        let document = include_str!("../../../doc/msp.md");
-        let start = document.find("\n### type 9").expect("doc/msp.md has a type 9 section");
+        let document = include_str!("../msp.md");
+        let start = document.find("\n### type 9").expect("msp.md has a type 9 section");
         let section = &document[start + 1..];
         // The section ends at the next heading of its level or above; the
         // `####` headings inside it are its own.

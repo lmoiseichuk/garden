@@ -1,4 +1,4 @@
-//! moisture project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
 //! Recovering bytes from an OOK pulse train.
 //!
@@ -18,7 +18,7 @@ use crate::{HEADER_LEN, OOK_SYNC};
 ///
 /// **Declared once because the failure mode of disagreeing is silence.** A
 /// receiver at one rate cannot hear a transmitter at another, and the symptom is
-/// not an error but a dead antenna — `doc/msp.md` records exactly that, a 2400
+/// not an error but a dead antenna — `msp.md` records exactly that, a 2400
 /// gate that could hear neither a 4800 sensor nor be heard by the panel. This
 /// lived in three places in two different units before it lived here: the small
 /// sensor held it as a rate, the panel as a period, and the gate as a settable

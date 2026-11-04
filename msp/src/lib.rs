@@ -1,9 +1,9 @@
-//! moisture project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
 // `no_std` everywhere except under `cargo test`, where the harness needs std.
 #![cfg_attr(not(test), no_std)]
 
-//! MSP — the Moisture Sensor Protocol wire format ([`doc/msp.md`]).
+//! MSP — the Moisture Sensor Protocol wire format (`msp.md`, beside this crate's manifest).
 //!
 //! Shared by the LS (this firmware) and the MCP. The SS speaks the same bytes
 //! from C on a CH32V003, so **nothing here may depend on `std`, on allocation,
@@ -240,7 +240,7 @@ pub mod kind {
 
     /// What the panel knows about a device -- or, with machine id 0, about a
     /// machine type -- as `key=value` lines: a **profile**. See
-    /// [`crate::device`] for the format and `doc/msp.md` for the keys.
+    /// [`crate::device`] for the format and `msp.md` for the keys.
     ///
     /// **The machine id in the envelope is the device described, not the
     /// sender.** Every other kind is the machine in its envelope speaking; this
@@ -299,7 +299,7 @@ pub mod kind {
     /// **Every type above, and nothing else.** Type 8 is deliberately absent:
     /// it wrapped queued frames for one day (30 August 2026) and was dropped,
     /// and no node in the field was built in that window. It is planned again,
-    /// as a frame that waited and when it was taken (`doc/msp.md`), which is
+    /// as a frame that waited and when it was taken (`msp.md`), which is
     /// why [`DEVICE`] took 9. Add a new type here in the same commit that
     /// defines it, or a panel and relays running this will refuse it.
     pub fn known(kind: u8) -> bool {
@@ -682,7 +682,7 @@ pub const HELLO_MAX: usize = 2 + HELLO_NAME_MAX + HELLO_NAME_MAX + COUNTER_BYTES
 pub const HELLO_NAME_MAX: usize = 16;
 
 /// The machine type a wingman -- the panel's companion screen,
-/// `doc/wingman/README.md` -- says hello with.
+/// moisture's `doc/wingman/README.md` -- says hello with.
 ///
 /// **A machine type, not a message type.** The wingman's hello is an ordinary
 /// [`kind::HELLO`], laid out like every other node's; only this string is new.
@@ -704,7 +704,7 @@ pub const WINGMAN_MACHINE: &str = "wingman";
 /// on it.** From a device that says `relay`, a [`kind::TEMPERATURE_VOLTS`]
 /// frame is not a thermistor junction but its 433 MHz receiver's activity --
 /// pulses per second, averaged since its previous report, in a [`Reading`]'s
-/// `current_mv` with both bounds zero (`doc/msp.md`, type 3). So the panel asks
+/// `current_mv` with both bounds zero (`msp.md`, type 3). So the panel asks
 /// the machine type a device's hello gave before it reads that frame, and the
 /// word has to be spelled the same at both ends.
 ///
@@ -1487,7 +1487,8 @@ mod tests {
 /// **The window is a duration, not a count of frames, and that is the whole
 /// design.** A sensor's copies arrive within a second of each other; a relayed
 /// copy can arrive up to a relay's bundling window later, which is ten
-/// minutes ([`doc/relay/README.md`]). Both must be recognised as one reading.
+/// minutes (moisture's `doc/relay/README.md`). Both must be recognised as one
+/// reading.
 ///
 /// But a small sensor keeps its sequence in RAM and restarts it at zero on a
 /// power cycle -- its own source says the number "is a question with meaning

@@ -1,9 +1,10 @@
 [package]
 name = "msp"
 version = "0.2.0"
+authors = ["Leonid Moiseichuk"]
 edition = "2021"
 license = "MIT"
-description = "The Moisture Sensor Protocol wire format -- see doc/msp.md"
+description = "The Moisture Sensor Protocol wire format -- see msp.md"
 
 # `no_std`, no dependencies and no allocator, deliberately. The SS speaks these
 # same bytes on a CH32V003 with 16 KB of flash and no hardware multiply, so

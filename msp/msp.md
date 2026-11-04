@@ -140,7 +140,7 @@ validates end to end at the panel, `(machine_id, seq)` still deduplicates a
 reading that arrived over both radios, and a relay can forward message types
 it has never heard of. Several frames may be concatenated in one ESP-NOW
 datagram; `size` and `frame_extent` are what let a receiver walk them. See
-[the relay design](relay/README.md).
+[the relay design](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/relay/README.md).
 
 **Values are wire constants and are never reused.** The protocol extends by
 adding types, and `size` lets a receiver skip one it has never heard of — so a
@@ -192,7 +192,7 @@ exactly the moment it had something to say.
 The LS's screen is a **separate** decision with a narrower rule — moisture only,
 plus a rate limit — because a refresh costs *seconds* of full-panel flashing
 where a frame costs milliseconds. The measured figure lives in
-[the LS's README](large_sensor/README.md), which is the page that owns panel
+[the LS's README](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/large_sensor/README.md), which is the page that owns panel
 measurements; the two rules are checked side by side in
 `src/ls/tests/host/schedule.rs`.
 
@@ -301,7 +301,7 @@ one files the device like any other, with no built-in scale.
 | `mailbox` | the mailbox | its moisture is a lid -- see [type 2](#type-2--moisture) |
 | `relay` | a relay, for its own vitals | **its type 3 is its receiver's activity**, not a junction -- see [type 3](#type-3--temperature-as-a-voltage-or-a-relays-receiver) (from panel 0.43.0) |
 | `gate`, `gate-ant` | a gate posing as a node | nothing special |
-| `wingman` | the [wingman](wingman/README.md), once at boot and on its `hello` | **registers the sender as the one it forwards to**, and never draws it on the e-paper |
+| `wingman` | the [wingman](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/wingman/README.md), once at boot and on its `hello` | **registers the sender as the one it forwards to**, and never draws it on the e-paper |
 
 **`wingman` is the one machine type whose hello the panel acts on** (from
 panel 0.37.0, 2026-10-01). The wingman's hello is an ordinary type 0, laid out
@@ -520,10 +520,10 @@ gave -- `msp::RELAY_MACHINE` -- and keeps a relay's as a reading of its own:
 **never converted to degrees**, never filed with a temperature. A relay's
 temperature is [type 4](#type-4--absolute-temperature), its die. On the glass it
 is the relay's `P` row and its first chart, where a sensor's water goes
-([the panel](control_panel/README.md#what-a-cell-shows)). Like the mailbox's
+([the panel](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/control_panel/README.md#what-a-cell-shows)). Like the mailbox's
 type 2 it is the same frame, read by the same code, and no message type was
 added. What a relay counts, and when it sends it, is
-[the relay's](relay/README.md) to say.
+[the relay's](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/relay/README.md) to say.
 
 **A receiver that predates this reads a relay's type 3 as a junction, and the
 arithmetic answers.** Converted against the relay's battery as its supply,
@@ -1044,7 +1044,7 @@ heard.link=nr1
 - **The gate does the same**: a gate forwarding to a wingman puts
   `heard.link=433` in front of each 433 frame, so the forwarding test on the
   gate scores the bytes the panel sends ([the wingman's
-  page](wingman/README.md#forwarding-is-a-radio-change-on-the-panel)). Its
+  page](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/wingman/README.md#forwarding-is-a-radio-change-on-the-panel)). Its
   headings are not the panel's, and the wingman ignores them -- the bytes are
   the point.
 
@@ -1113,7 +1113,7 @@ it sends then has stopped coming, for each device it knows that has no profile
 and each machine type it has none for -- or for everything, if it holds no
 profile at all; for a device it hears that has no profile a few
 seconds later; and when the console's `request` asks. Each device and each type
-is asked about once a boot. See [the wingman's page](wingman/README.md).
+is asked about once a boot. See [the wingman's page](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/wingman/README.md).
 
 #### Why text
 
@@ -1200,7 +1200,7 @@ No preamble, no sync: ESP-NOW supplies framing, addressing and its own FCS.
   the evidence left it, and why it is no longer provisional.
 
   Indoors, 4800 is the peak: the sweep in [the panel's
-  notes](control_panel/README.md) put frame delivery across a room at **68 %
+  notes](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/control_panel/README.md) put frame delivery across a room at **68 %
   intact at 4800, against 26 % at 1200 and 46 % at 6000**. The reasoning holds
   for that setting — indoors a frame dies to a burst of interference, and a slow
   frame is on the air longer, so it is a bigger target.
@@ -1312,7 +1312,7 @@ it is not made yet; see [Open items](#open-items).
   worth about 40 % and costs no delivery at all. **Take that one first; it is not
   paid for in margin.**
 
-  The relays still get built — see [the relay design](relay/README.md).
+  The relays still get built — see [the relay design](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/relay/README.md).
   They are what turns a link that happens to sit above the step into one with
   30 dB of headroom. But they buy coverage now, not a rate increase later.
 
@@ -1361,7 +1361,7 @@ panel cannot hear costs 100 % of its energy for nothing.
 rate, but it is no longer negligible at the worst one: 144 reports a day is
 0.58 mAh, which over three years is 630 mAh of a 1000 mAh cell. What decides
 that is the reporting rule rather than the protocol — see
-[the small sensor](small_sensor/README.md#speak-only-when-there-is-news).
+[the small sensor](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/small_sensor/README.md#speak-only-when-there-is-news).
 
 ## Confirmed on hardware
 
@@ -1416,7 +1416,7 @@ frames arrived again through a relay about forty seconds later.
   FEC question above rather than before it.
 
 Hardware questions belong to the nodes, not to the wire format: see
-[the small sensor](small_sensor/README.md) for the CH32V003's pins, power gating and
+[the small sensor](https://github.com/lmoiseichuk/rusty_soil_moisture/blob/main/doc/small_sensor/README.md) for the CH32V003's pins, power gating and
 option bytes.
 
 ## The 433 MHz link, as measured

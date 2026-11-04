@@ -20,6 +20,7 @@ piece that moves here brings its notice with it.
 | `machine` | the machine id an ESP32 derives from its MAC, and how a MAC is printed | |
 | `restart` | why the board last restarted, by name, and the task watchdog on a main loop | |
 | `buildstamp` | the firmware version string, `<major>.<minor>.<commit>`, for a build script | |
+| `msp` | the Moisture Sensor Protocol: framing, CRC, the payload kinds, the OOK slicer and the 433 capture-window rules; `no_std`, no dependencies, no allocator. Its document is [msp.md](msp/msp.md) | `cargo test` |
 
 One piece is not a crate:
 
@@ -38,6 +39,18 @@ component_dirs = ["../../garden/wifi_bootstrap"]
 [env]
 EXTRA_COMPONENT_DIRS = { value = "../../garden/wifi_bootstrap", relative = true }
 ```
+
+**`msp` is the moisture network's wire format, and sealed sensors speak it.**
+Large sensors are deployed in water-sealed boxes, and reflashing one means
+redoing the seal, so the protocol changes only by addition: a new kind or a new
+key, never a new meaning for one already sent. It is also the one crate here a
+CH32V003 builds -- 16 KB of flash, no hardware multiply -- so a change to it
+must pass, besides `cargo test` here, moisture's small-sensor and mailbox
+builds (`ss/j4m6` and `mb/j4m6`, nightly) and moisture's
+`tools/check-ss-image.sh` on each, which refuses an image that multiplies or
+does not fit. A change made here for another project reaches the small sensor
+whether or not anyone builds it, so build it. And because it has no
+dependencies, the one-hal rule below does not bind it.
 
 **A crate here knows no project.** What differs between projects comes in from
 the device: `portal`'s network name and NVS namespace are a

@@ -1,4 +1,4 @@
-//! moisture project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
 //! Everything that arrives over the air is untrusted, so no byte string may
 //! make the parser panic.
