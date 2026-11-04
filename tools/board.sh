@@ -226,7 +226,13 @@ board_forbidden_why() {
     fi
     owner="$(board_owner "$mac")"
     project="$(board_project)"
-    printf '%s\n' "${owner}'s board, and this is ${project:-no project -- run it from a project, or set BOARD_PROJECT}"
+    # The entry's own note, when it has one: what the board is says more about
+    # why to keep away than whose it is.
+    why="$(awk -v mac="$mac" '
+        /^[[:space:]]*(#|$)/ { next }
+        toupper($2) == mac && index($0, "#") { print substr($0, index($0, "#") + 1); exit }
+    ' "$list" | sed 's/^ *//')"
+    printf '%s\n' "${owner}'s board${why:+ ($why)}, and this is ${project:-no project -- run it from a project, or set BOARD_PROJECT}"
 }
 
 # Explain how to configure one, when a script needs the list and has none.
