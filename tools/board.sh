@@ -33,22 +33,30 @@
 
 # The project's devices file, or failure if there is none.
 #
-# * `$DEVICES_LIST`, when set -- for a test, or a project laid out differently.
-# * The root of the project this garden is a submodule of:
-#   `moisture/devices.list` for `moisture/garden/tools/board.sh`.
+# **Only ever the project's own**: `devices.list` at the root of the project
+# this garden is a submodule of -- `moisture/devices.list` for
+# `moisture/garden/tools/board.sh`. There is no way to point it anywhere else.
+# An environment variable that could would let a leftover setting send a
+# project's flash script to some other list's boards, while `board.py`, which
+# passes no environment through, kept to the project's own: one rule giving two
+# answers. A test lays out a tree of its own instead -- a directory holding a
+# `devices.list` and a `garden/tools/` with a copy of this file.
+#
+# **The root is found by trimming the path, not by `..`.** `dirname` on the
+# path this file was sourced by names the project the way the caller reached
+# it; a `..` would be resolved by the kernel through any symbolic link on the
+# way, and could land in some other project's root.
 #
 # **Never one of garden's own.** Garden has no boards; run from garden's own
-# checkout, there is no list, and every board is refused.
+# checkout, there is no list two levels up, and every board is refused.
 devices_list() {
-    local here
+    local here root
     here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    local candidate
-    for candidate in "${DEVICES_LIST:-}" "$here/../../devices.list"; do
-        if [[ -n "$candidate" && -f "$candidate" ]]; then
-            printf '%s\n' "$candidate"
-            return 0
-        fi
-    done
+    root="$(dirname "$(dirname "$here")")"
+    if [[ -f "$root/devices.list" ]]; then
+        printf '%s\n' "$root/devices.list"
+        return 0
+    fi
     return 1
 }
 
@@ -299,7 +307,7 @@ board_port_refusal() {
     if [[ -z "$identity" ]]; then
         serial="$(board_serial_of_port "$port")"
         if [[ -n "$serial" ]]; then
-            echo "$port is a USB device with a serial no entry in devices.list claims -- add serial=<it> to its board's entry"
+            echo "$port is a USB device whose serial no entry on this project's devices.list claims -- not one of its boards (if it is, add serial=<its serial> to that board's entry)"
         else
             echo "$port has no USB serial behind it, so this cannot tell which board it is"
         fi
@@ -318,19 +326,18 @@ board_port_forbidden_why() {
     board_port_refusal "$1" || true
 }
 
-# Explain how to configure one, when a script needs the list and has none.
+# Explain how to make one, when a script needs the list and the project has none.
 board_list_missing() {
     cat >&2 <<'EOF'
-No devices.list, so this cannot tell one board from another.
+No devices.list for this project, so this cannot tell one board from another.
 
 Every script that can write to or power-cycle a device looks the board up there
-first -- including the one board on this bench that must never be touched.
-It is the bench's one list, in garden; create it there and link each project
-to it:
+first, and refuses any board that is not on it: a project works with its own
+boards only. Make the project's own, at its root, from garden's template, and
+list that project's boards in it:
 
-    cd ~/src/dooing/garden && cp devices.list.example devices.list
+    cp garden/devices.list.example devices.list
     $EDITOR devices.list
-    cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
 
 Find the MACs with:
 

@@ -53,11 +53,20 @@ die() { echo "power: $*" >&2; exit 1; }
 # on a root port (5-2, no dot) has no switchable hub above it and is reported
 # with a port of "-".
 inventory() {
-    local dir name serial hub port tty
+    local dir name serial hub port tty identity
     for dir in /sys/bus/usb/devices/*/; do
         [ -f "$dir/serial" ] || continue
         serial=$(<"$dir/serial")
-        [[ "$serial" == *:*:*:*:*:* ]] || continue   # MAC-shaped only
+        # An Espressif chip's own port uses its MAC as its serial. A bridge with
+        # a serial of its own -- a CH343 console -- is named by the entry whose
+        # serial= claims it; one no entry claims is not this project's, and a
+        # serial-less CH340 never reaches here at all.
+        if [[ "$serial" == *:*:*:*:*:* ]]; then
+            identity="${serial^^}"
+        else
+            identity="$(board_of_serial "$serial")"
+            [ -n "$identity" ] || continue
+        fi
         name=$(basename "$dir")
         if [[ "$name" == *.* ]]; then
             hub="${name%.*}"
@@ -68,7 +77,7 @@ inventory() {
         fi
         tty=$(basename "$(echo "$dir"/*/tty/ttyACM* 2>/dev/null | awk '{print $1}')" 2>/dev/null)
         [[ "$tty" == ttyACM* ]] || tty="-"
-        echo "$serial $hub $port $tty"
+        echo "$identity $hub $port $tty"
     done
 }
 
@@ -133,7 +142,7 @@ cmd_list() {
 
 cmd_cycle() {
     local mac
-    mac=$(resolve "${1:?usage: power.sh cycle <mac|role>}")
+    mac=$(resolve "${1:?usage: power.sh cycle <name|MAC>}")
 
     # **Checked by MAC, from the file, so it holds while the board is absent.**
     # A flag keyed to a port or a ttyACM number protects a location; this
@@ -212,5 +221,5 @@ location of every board that IS visible, which is how to find them while it is."
 case "${1:-list}" in
     list)  cmd_list ;;
     cycle) shift; cmd_cycle "$@" ;;
-    *)     die "usage: power.sh [list | cycle <mac|role>]" ;;
+    *)     die "usage: power.sh [list | cycle <name|MAC>]" ;;
 esac

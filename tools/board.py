@@ -15,11 +15,15 @@ so explicitly. A missing board.sh, a shell that cannot start, an unexpected
 exit status: each is a refusal, carrying what went wrong, because "the check
 did not run" must never read as "the check passed".
 
-From a project's Python tool, with garden as the project's submodule:
+From a project's Python tool, with garden as the project's submodule, load
+this file by its path -- a plain `import board` could find another module of
+that name first (Adafruit's Blinka installs one):
 
-    import sys, pathlib
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "garden" / "tools"))
-    import board
+    import importlib.util, pathlib
+    path = pathlib.Path(__file__).resolve().parent.parent / "garden" / "tools" / "board.py"
+    spec = importlib.util.spec_from_file_location("garden_board", path)
+    board = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(board)
 
     refusal = board.port_refusal("/dev/serial/by-id/...")
     if refusal is not None:
@@ -63,8 +67,8 @@ def _ask(function, argument):
         return f"garden's board.sh is missing ({BOARD_SH}), so nothing can be checked"
     environment = {
         # A search path for bash and the commands board.sh calls, and nothing
-        # else from the caller's environment -- in particular no DEVICES_LIST,
-        # which would point the check at some other list than the project's.
+        # else from the caller's environment: the answer depends only on the
+        # project's own devices.list, which board.sh finds by where it is.
         "PATH": "/usr/local/bin:/usr/bin:/bin",
     }
     try:
