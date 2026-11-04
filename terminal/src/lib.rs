@@ -147,6 +147,12 @@ const TX_BUFFER: u32 = 256;
 //   board's CH343. UART0 is ESP-IDF's default console, so a device that says
 //   nothing about its console lands here.
 //
+//   **Such a board also wants `CONFIG_ESP_CONSOLE_SECONDARY_NONE=y`.** A chip
+//   with USB-Serial/JTAG defaults to a second, output-only console there, and
+//   on the irrigation controller's C6 with that default nothing Rust printed
+//   reached UART0 -- `println!`, `say!`, a command's reply -- while ESP-IDF's
+//   own log did. The board read as one ignoring every command.
+//
 // **The setting is the axis, not the chip.** This crate tested the chip's
 // capability (`SOC_USB_SERIAL_JTAG_SUPPORTED`) until a chip that has the
 // peripheral was wired through a UART bridge: the capability then picked the
