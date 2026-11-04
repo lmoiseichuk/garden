@@ -19,8 +19,9 @@
 #
 # Where a MAC comes from, first match wins:
 #
-#   1. `$BOARD_MAC` in the environment    -- for a one-off or for CI
-#   2. the entry named `$BOARD`, or the name passed to `board_mac`
+#   1. the name passed to `board_mac`
+#   2. `$BOARD_MAC` in the environment    -- for a one-off or for CI
+#   3. the entry named `$BOARD`, or the list's first
 #
 # Format: `name  MAC  [hub  port]  [flags]  [serial=<usb serial>]  [# why]`.
 #
@@ -61,8 +62,12 @@ devices_list() {
 }
 
 # The MAC for a name, uppercased. With no name, the list's first entry.
+#
+# `$BOARD_MAC` stands in only when no name is given: a name or MAC typed on the
+# command line -- `power.sh cycle <name>` -- is what is meant, and a variable
+# left over in the environment must not quietly replace it.
 board_mac() {
-    if [[ -n "${BOARD_MAC:-}" ]]; then
+    if [[ -z "${1:-}" && -n "${BOARD_MAC:-}" ]]; then
         printf '%s\n' "${BOARD_MAC^^}"
         return 0
     fi

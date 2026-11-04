@@ -57,7 +57,11 @@
 # `board_mac` with no name, as a project's flash script uses it, takes the first
 # entry. `power.sh cycle` always needs a name.
 
+# The entries below are commented out, so a list copied from this file holds no
+# board until one is put in -- a placeholder left in, with a hub and port, could
+# be cut at a real port that holds something else.
+#
 # name       MAC                  hub    port   flags       # why
-example      AA:BB:CC:DD:EE:FF    5-1    2
+# example    AA:BB:CC:DD:EE:FF    5-1    2
 # bridged    11:22:33:44:55:66                serial=0123456789   # a console through a CH343
 # probe      11:22:33:44:55:66                forbidden           # replug to recover, never cut its power

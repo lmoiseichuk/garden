@@ -23,8 +23,9 @@ rustc-ice-*.txt
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# The bench's boards and the private values the privacy check looks for --
-# local to this bench, never in a repository. See devices.list.example.
+# A project's own boards live in devices.list at that project's root, never
+# here: garden has no boards. Ignored all the same, with the privacy check's
+# private.list, so that neither can be committed by mistake.
 devices.list
 private.list
 

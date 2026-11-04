@@ -34,30 +34,42 @@ From a shell, to see an answer by hand:
     python3 garden/tools/board.py <port>
 """
 
+import os
 import pathlib
 import subprocess
 import sys
 
 # board.sh, beside this file in whichever checkout this file is in.
-BOARD_SH = pathlib.Path(__file__).resolve().parent / "board.sh"
+#
+# **The path as the caller reached it, not resolved.** board.sh finds the
+# project's list by trimming the path it was run by, so that a garden reached
+# through a symbolic link still reads the project's own list. Resolving the link
+# here would hand it the target's path -- and the target project's list.
+BOARD_SH = pathlib.Path(os.path.abspath(__file__)).parent / "board.sh"
 
 # What the shell prints, last, when it allows. Matched exactly, together with
 # its exit status, so that no other output can be mistaken for permission.
 ALLOWED = "ALLOWED"
 
 # The shell's side. `$0` is board.sh, `$1` the function, `$2` its argument.
-# The refusal functions print a reason and succeed when they refuse, and print
-# nothing and fail when they allow -- so success here means "refused".
+# The refusal functions print a reason and succeed (status 0) when they refuse,
+# and print nothing and fail with status 1 when they allow.
 #
-# Exit 10 for refused, 11 for allowed, and anything else -- 3 when board.sh
-# could not be sourced -- is a failure to check.
+# **Only those two statuses mean anything.** A missing function is 127, a
+# failed command inside it something else again, and reading every non-zero
+# status as "allowed" -- as this did -- takes a broken board.sh for permission.
+# So the function must exist, 0 is refused, 1 is allowed, and anything else is a
+# failure to check: exit 10, 11 and 4. Exit 3 is a board.sh that would not load.
 SNIPPET = """
 . "$0" || exit 3
-if "$1" "$2"; then
-    exit 10
-fi
-echo "ALLOWED"
-exit 11
+declare -F "$1" >/dev/null || exit 4
+"$1" "$2"
+status=$?
+case "$status" in
+    0) exit 10 ;;
+    1) echo "ALLOWED"; exit 11 ;;
+    *) exit 4 ;;
+esac
 """
 
 
@@ -83,7 +95,10 @@ def _ask(function, argument):
         return f"the check could not run: {error}"
 
     output = result.stdout.strip()
-    if result.returncode == 11 and output.splitlines()[-1:] == [ALLOWED]:
+    # **An allow with anything on stderr is not an allow.** A helper that fails
+    # inside the refusal function -- "command not found" from a broken board.sh
+    # -- prints there, and can leave the function returning 1 regardless.
+    if result.returncode == 11 and output.splitlines()[-1:] == [ALLOWED] and not result.stderr.strip():
         return None
     if result.returncode == 10:
         return output or "refused, with no reason given"

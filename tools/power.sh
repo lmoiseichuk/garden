@@ -44,9 +44,20 @@ set -euo pipefail
 # shellcheck source=board.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/board.sh"
 
+# **A missing guard must not read as a guard that passed.** The refusal
+# functions succeed when they refuse, so `if board_forbidden ...` would take
+# "command not found" -- a broken checkout -- as permission. Every function this
+# script calls has to exist.
+declare -F devices_list board_mac board_name_of board_location board_flags board_of_serial \
+    board_refusal board_forbidden board_forbidden_why board_list_missing >/dev/null ||
+    { echo "power: garden's tools/board.sh lacks a function power.sh needs -- refusing" >&2; exit 1; }
+
 die() { echo "power: $*" >&2; exit 1; }
 
-# Every Espressif board the kernel can see, as "MAC hub port ttyACMn".
+# Every board the kernel can see that can be named, as "identity hub port
+# ttyACMn": an Espressif chip by the MAC its own port uses as a serial, and a
+# console behind a bridge with a serial of its own by the entry whose serial=
+# claims it.
 #
 # Walks sysfs rather than parsing lsusb because sysfs is where the port number
 # actually lives: a device at 5-1.3 hangs off hub 5-1 on port 3. A board sitting
@@ -177,8 +188,9 @@ location of every board that IS visible, which is how to find them while it is."
     # **Who else is on that hub, said before the cut.** The hub switches its
     # ports one at a time -- measured, though it reports itself `ganged` -- but
     # measured once is not "cannot happen", and the neighbour may be another
-    # project's running board. Only boards with a MAC for a USB serial show
-    # here; a CH340 has none, and is not seen.
+    # project's running board. Only boards with a USB serial show here -- a MAC,
+    # or a bridge's serial an entry's serial= claims; a CH340 has none, and is
+    # not seen.
     local neighbour_mac neighbour_port
     while read -r neighbour_mac _ neighbour_port _; do
         [ -n "$neighbour_mac" ] || continue
