@@ -1,0 +1,13 @@
+[package]
+name = "buildstamp"
+version = "0.1.0"
+authors = ["LM"]
+edition = "2021"
+license = "MIT"
+description = "The firmware version string, composed the same way for every device"
+
+# No dependencies, and none wanted. This runs on the host inside a build script,
+# where `std::process::Command` and a few `fs` calls are the whole job -- pulling
+# in a git library would be a crate to audit and a build to wait for, in exchange
+# for parsing output this already reads in three lines.
+[dependencies]

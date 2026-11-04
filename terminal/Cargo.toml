@@ -1,0 +1,28 @@
+[package]
+name = "terminal"
+version = "0.1.0"
+authors = ["LM"]
+edition = "2021"
+license = "MIT"
+description = "The serial console every ESP device here grew for itself -- line discipline, and the commands that are the same everywhere"
+
+# **Not `console`, deliberately.** Every device that uses this already has a
+# `mod console` of its own, and a crate with the same name is invisible from the
+# crate root: a bare `console::` path there resolves to the local module, not the
+# extern crate. The panel already carries a `::clock::` escape for exactly that
+# collision. One is enough.
+[dependencies]
+# The console driver install -- USB-Serial/JTAG, or UART0 on a chip without
+# it, chosen at compile time by `build.rs` -- is the whole reason the reader is
+# subtle, and it is an IDF call. This crate is therefore ESP-only -- which is
+# fine: the CH32 sensor has no console and never will.
+#
+# No `[build-dependencies]`, deliberately: `build.rs` reads the one setting it
+# needs with the standard library. See the reasoning there.
+esp-idf-hal = "0.46"
+
+# `datetime` is here, and the grammar it parses is there.
+clock = { path = "../clock" }
+
+# The bit-rate command warns below the capture floor, which msp::ook owns.
+msp = { path = "../msp" }

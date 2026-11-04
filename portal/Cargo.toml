@@ -1,0 +1,21 @@
+[package]
+name = "portal"
+version = "0.1.0"
+authors = ["LM"]
+edition = "2021"
+license = "MIT"
+description = "The access point a person raises by pressing a button: its credentials, its sixty-second window, and the web server behind it"
+
+# **Not `webui`, and not `credentials`.** Both the panel and the relay carry a
+# module for the page they serve, and a crate sharing a name with a local module
+# is invisible from that crate's root -- the same rule that made `terminal` not
+# `console`. This owns the *access point*; what each device serves over it stays
+# with the device.
+[dependencies]
+esp-idf-hal = "0.46"
+# The AP configuration and the channel, so raising a beacon can re-apply the
+# pair without each device spelling that out.
+link = { path = "../link" }
+nvs = { path = "../nvs" }
+# `say!`, so a command run from a page reaches the page and not only the port.
+terminal = { path = "../terminal" }

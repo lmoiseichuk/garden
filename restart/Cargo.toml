@@ -1,0 +1,21 @@
+[package]
+name = "restart"
+version = "0.1.0"
+authors = ["LM"]
+edition = "2021"
+license = "MIT"
+description = "Why the board last restarted, and the task watchdog that restarts it when its main loop stops coming round"
+
+# **`restart`, and not `watchdog`, `reset` or `wdt`,** because a crate that
+# shares a name with a local module is invisible from that device's crate root
+# -- the local module wins. No device here has a module of this name; the relay's
+# module that composes the fault text is `fault`, for the same reason.
+[lib]
+name = "restart"
+path = "src/lib.rs"
+
+# **No target of its own**, like `powersave`, `nvs` and `machine`: an ESP-IDF
+# library is compiled by the device that uses it, against that device's
+# ESP-IDF build and sdkconfig, and has no image to make on its own.
+[dependencies]
+esp-idf-hal = "0.46"

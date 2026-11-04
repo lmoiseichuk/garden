@@ -1,0 +1,20 @@
+[package]
+name = "clock"
+version = "0.1.0"
+authors = ["LM"]
+edition = "2021"
+license = "MIT"
+description = "Civil dates and the [[[YYYY]MM]DD]HHMM grammar, shared by every device that keeps time"
+
+# `no_std`, no dependencies, no allocator -- the same rules `msp` follows, and
+# for the same reason. Two devices already need this and the SS may yet; a crate
+# that cannot run on the smallest of them is a crate that gets copied instead.
+#
+# It is also the only way this logic gets *real* tests. `gate` and `mcp` both
+# build for riscv32imc-esp-espidf, so `cargo test` cannot run in either -- their
+# date arithmetic was checked by a hand-copied file under tests/host that nothing
+# kept in sync. Here `cargo test` just works.
+[dependencies]
+
+[profile.release]
+opt-level = "z"
