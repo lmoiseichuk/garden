@@ -15,15 +15,51 @@
 //! a secret and changing it is a decision rather than a session.
 
 use core::ffi::CStr;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
-/// The namespace the panel's own settings live in.
-const NAMESPACE: &CStr = c"panel";
 const SSID_KEY: &CStr = c"ap_ssid";
 const PASSWORD_KEY: &CStr = c"ap_pass";
 
-/// What the network is called when nobody has said otherwise.
-pub const DEFAULT_SSID: &str = "moisture";
+/// What a project calls its network, and where its devices keep the pair.
+///
+/// **The device says, because these are a project's values, not this crate's.**
+/// They were constants while this crate lived in the moisture repository -- the
+/// namespace `panel`, the name `moisture` -- and a second project using them
+/// would have put its controller on the air as `moisture`, its pair in a
+/// namespace named after somebody else's panel. A device names its project once,
+/// in [`load`] or [`load_identified`], and everything after that reads it.
+///
+/// A `&'static` rather than a copy, so a device writes it as a `const` beside
+/// its `main` and the three values sit together where they are chosen.
+pub struct Project {
+    /// The NVS namespace the name and password are kept in.
+    ///
+    /// **A deployed device keeps whatever it has always used.** NVS finds a key
+    /// by namespace and name, so a device whose namespace changed comes up as
+    /// though nothing had ever been set: a kept password forgotten, a renamed
+    /// network back to its default. Moisture's panel and relay both use `panel`
+    /// for that reason, though the relay is not one.
+    pub namespace: &'static CStr,
+    /// What the network is called when nobody has said otherwise -- see
+    /// [`load`]. A device with an id in its name uses [`load_identified`] and
+    /// never reaches this.
+    pub default_ssid: &'static str,
+    /// The word a bootstrap password is built from: `__<name>__`. See
+    /// [`derived_password`].
+    pub name: &'static str,
+}
+
+/// The project the device named at [`load`]. Unset until then.
+///
+/// A `OnceLock` because it is written once, early in `main`, and read on every
+/// call after -- the same shape as the console's output sink.
+static PROJECT: OnceLock<&'static Project> = OnceLock::new();
+
+/// What the network is called if somebody brings it up before [`load`].
+///
+/// **Not expected to happen**, and named so that if it ever does, the phone's
+/// network list says what went wrong rather than showing a plausible name.
+const NOT_LOADED: &str = "credentials_not_loaded";
 
 /// **WPA2's floor is eight characters and its ceiling is 63.** Below the floor
 /// the driver refuses the config outright, and the access point then comes up
@@ -73,9 +109,6 @@ pub struct Credentials {
 /// The live pair. `None` until [`load`] runs, which is once, early in `main`.
 static CURRENT: Mutex<Option<Credentials>> = Mutex::new(None);
 
-/// The project this fleet belongs to. The bootstrap password is built from it.
-pub const PROJECT: &str = "moisture";
-
 /// The password a device uses when it has no way to show a random one.
 ///
 /// **`__<project>__`, and it is a bootstrap rather than a secret.** The panel
@@ -103,11 +136,15 @@ pub const PROJECT: &str = "moisture";
 /// which this rule never applies to that device again. Which beats the
 /// alternative it replaces: climb down, fetch a laptop, climb back up.
 pub fn derived_password() -> String {
-    let derived = format!("__{PROJECT}__");
-    // WPA2's floor still applies. `PROJECT` clears it comfortably, but a
-    // shorter one would not and the failure would be at the radio.
+    let name = match PROJECT.get() {
+        Some(project) => project.name,
+        None => NOT_LOADED,
+    };
+    let derived = format!("__{name}__");
+    // WPA2's floor still applies. `moisture` clears it comfortably, but a name
+    // of three letters would not, and the failure would be at the radio.
     match derived.len() < MINIMUM_PASSWORD {
-        true => format!("__{PROJECT}__{PROJECT}__"),
+        true => format!("__{name}__{name}__"),
         false => derived,
     }
 }
@@ -181,9 +218,13 @@ fn generate() -> String {
 
 /// Read what is stored, filling in what is not.
 ///
-/// Called once, after the radio is up so the generator is seeded.
-pub fn load() {
-    load_with(DEFAULT_SSID.to_owned(), generate())
+/// Called once, after the radio is up so the generator is seeded. A later call
+/// re-reads the store but keeps the project the first one named: the namespace
+/// is where the pair lives, and moving it mid-run would split the pair across
+/// two.
+pub fn load(project: &'static Project) {
+    let project = adopt(project);
+    load_with(project.default_ssid.to_owned(), generate())
 }
 
 /// Load, defaulting to a name and password derived from the device's id.
@@ -192,9 +233,18 @@ pub fn load() {
 /// guess because it can put it on the glass; a relay in a box cannot, so its
 /// defaults have to be derivable from something the person can see -- and what
 /// they can see is the network's name. See [`identified`].
-pub fn load_identified(prefix: &str, machine_id: u32) {
+pub fn load_identified(project: &'static Project, prefix: &str, machine_id: u32) {
+    adopt(project);
     let (ssid, password) = identified(prefix, machine_id);
     load_with(ssid, password)
+}
+
+/// Record the device's project, unless one is already recorded, and return the
+/// one in force.
+fn adopt(project: &'static Project) -> &'static Project {
+    // `get_or_init` stores this one only if the lock is still empty, and hands
+    // back whichever is stored either way.
+    PROJECT.get_or_init(|| project)
 }
 
 fn load_with(default_ssid: String, default_password: String) {
@@ -249,7 +299,8 @@ fn load_with(default_ssid: String, default_password: String) {
 /// password of zero characters, bring up an open network, and report it as
 /// kept.
 fn read(key: &CStr) -> Option<String> {
-    let namespace = nvs::Namespace::open_readonly(NAMESPACE).ok()?;
+    let project = PROJECT.get()?;
+    let namespace = nvs::Namespace::open_readonly(project.namespace).ok()?;
     let bytes = namespace.get_blob(key, MAXIMUM_PASSWORD + 1)?;
     let text = String::from_utf8(bytes).ok()?;
     match text.is_empty() {
@@ -259,8 +310,15 @@ fn read(key: &CStr) -> Option<String> {
 }
 
 /// Write one, or remove it by writing an empty value.
+///
+/// **Refused before [`load`]**, rather than written to some namespace of this
+/// crate's choosing: a value kept there would never be read back, and the
+/// person who set it would find it gone at the next boot.
 fn write(key: &CStr, value: &str) -> Result<(), String> {
-    let namespace = nvs::Namespace::open(NAMESPACE).map_err(|e| format!("{e}"))?;
+    let Some(project) = PROJECT.get() else {
+        return Err("the credentials are not loaded yet".to_owned());
+    };
+    let namespace = nvs::Namespace::open(project.namespace).map_err(|e| format!("{e}"))?;
     namespace
         .set_blob(key, value.as_bytes())
         .map_err(|e| format!("{e}"))?;
@@ -275,12 +333,12 @@ fn write(key: &CStr, value: &str) -> Result<(), String> {
 pub fn get() -> (String, String) {
     let current = match CURRENT.lock() {
         Ok(current) => current,
-        Err(_) => return (DEFAULT_SSID.to_owned(), String::new()),
+        Err(_) => return (NOT_LOADED.to_owned(), String::new()),
     };
     let Some(credentials) = current.as_ref() else {
-        // Before `load`. Answering with the default beats answering with an
-        // empty SSID, which would bring up an unnamed network.
-        return (DEFAULT_SSID.to_owned(), String::new());
+        // Before `load`. Answering with a name beats answering with an empty
+        // SSID, which would bring up an unnamed network.
+        return (NOT_LOADED.to_owned(), String::new());
     };
     (credentials.ssid.clone(), credentials.password.clone())
 }
@@ -290,9 +348,9 @@ pub fn ssid() -> String {
     match CURRENT.lock() {
         Ok(current) => match current.as_ref() {
             Some(credentials) => credentials.ssid.clone(),
-            None => DEFAULT_SSID.to_owned(),
+            None => NOT_LOADED.to_owned(),
         },
-        Err(_) => DEFAULT_SSID.to_owned(),
+        Err(_) => NOT_LOADED.to_owned(),
     }
 }
 

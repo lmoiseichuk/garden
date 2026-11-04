@@ -433,7 +433,7 @@ const ACCESS_POINT_KEY: &core::ffi::CStr = c"WIFI_AP_DEF";
 /// **The two callers meet that rule in two ways.** The panel's radio starts
 /// with the access point already in its mode, so the event fires inside
 /// `esp_wifi_start` -- which is why the panel makes the interface in a hook
-/// handed to `link::bring_up`, run just before that call. The relay's radio
+/// handed to moisture's `link::bring_up`, run just before that call. The relay's radio
 /// starts as a station with no access point at all, so the relay makes the
 /// interface on the running radio and only then switches its mode to access
 /// point, which is when the event fires. That switch is the one the panel's

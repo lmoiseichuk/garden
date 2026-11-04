@@ -13,9 +13,11 @@ description = "The access point a person raises by pressing a button: its creden
 # with the device.
 [dependencies]
 esp-idf-hal = "0.46"
-# The AP configuration and the channel, so raising a beacon can re-apply the
-# pair without each device spelling that out.
-link = { path = "../link" }
+# No radio configuration here, deliberately: the device brings WiFi up and sets
+# the access point's channel and auth mode itself, because when and on which
+# band is its own decision -- moisture's panel moves to 5 GHz, its relay raises
+# the access point only for a window. This crate needs the network interface
+# to exist, and nothing else of the radio.
 nvs = { path = "../nvs" }
 # `say!`, so a command run from a page reaches the page and not only the port.
 terminal = { path = "../terminal" }
