@@ -42,53 +42,47 @@ the device's own table, with `terminal` supplying only the ones every device
 shares. A project's own commands live in that project -- moisture's 433 `rate`
 command is in its `ook433`.
 
-## The bench: one device list, and the tools that read it
+## Device tools: shared code, each project's own boards
 
-Every project here shares one bench -- the same hubs, the same kind of port --
-and each project used to keep its own `devices.list`, saying different things
-about the same boards. Now there is one:
+**Each project works with its own boards, and only those.** A project keeps its
+own `devices.list` at its root -- gitignored, the boards that project uses --
+and garden's tools refuse any board that is not on it. The code is shared here
+so it is written once; the boards are not, and garden has no list of its own.
 
 | File | What it is |
 |---|---|
-| `devices.list` | **the bench's boards, every project's**: `name MAC [hub port] [flags] owner=<project> [# why]`. Gitignored: the MACs are this bench's, never a repository's |
-| `devices.list.example` | the format, and what `owner=` and `forbidden` mean |
-| `tools/board.sh` | sourced by scripts: a board's MAC, name, location, flags and owner; whether the asking project may touch it (`board_forbidden`); which board is behind a port, read from sysfs without opening it (`board_of_port`, `board_port_of`); and whether the project may open a port (`board_port_forbidden`) |
+| `devices.list.example` | the format of a project's `devices.list`: `name MAC [hub port] [flags] [serial=<usb serial>] [# why]`, and what `forbidden` and `serial=` mean |
+| `tools/board.sh` | sourced by scripts: a board's MAC, name, location and flags; whether the project may touch it (`board_forbidden`); which board is behind a port, read from sysfs without opening it (`board_of_port`, `board_port_of`); and whether the project may open a port (`board_port_forbidden`) |
 | `tools/board.py` | the same answers for a Python tool -- it runs `board.sh`'s functions and decides nothing itself, so there is one rule, not two |
-| `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows every board, its owner and whether it is present |
+| `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows the project's boards, where each is, and every other board it can see as not the project's |
 
-**Refused, every one failing closed:** a board flagged `forbidden`; another
-project's; one whose entry has no owner (a list in the old format); one not on
-the list; no board named at all; and a port whose board cannot be told -- no
-such port, no USB serial behind it, or a serial no entry claims. By MAC, so a
-refusal holds wherever the board is plugged in, and run from no project at all
-everything is refused. The board that must not be touched is exactly the one a
-confused invocation would otherwise reach.
+**Refused, every one failing closed:** a board not on the project's list; one
+flagged `forbidden`; no board named at all; no list; and a port whose board
+cannot be told -- no such port, no USB serial behind it, or a serial no entry
+claims. By MAC, so a refusal holds wherever the board is plugged in. The board
+that must not be touched is exactly the one a confused invocation would
+otherwise reach.
 
 **Ask before opening, every time.** Opening a port restarts most of these
 boards, so a tool asks `board_port_forbidden` (or `board.port_refusal`) about
 the port it is about to open, immediately before opening it -- not once at the
 start of a run, while ttyACM numbers move underneath it.
 
-A project links its `devices.list` to this one and keeps its `tools/power.sh`
-and `tools/board.sh` as two-line wrappers that name the project and run
-garden's, from its submodule:
+A project keeps its list at its root and its `tools/power.sh` and
+`tools/board.sh` as wrappers that run garden's from its submodule; `board.sh`
+finds the list two levels up from itself, at the project's root:
 
 ```
-cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
+cp garden/devices.list.example devices.list     # then put the project's boards in it
 ```
 
 ```bash
 # <project>/tools/power.sh
-BOARD_PROJECT=<project> exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../garden/tools/power.sh" "$@"
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../garden/tools/power.sh" "$@"
+
+# <project>/tools/board.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../garden/tools/board.sh"
 ```
-
-**The list itself stays here**, in this checkout (`~/src/dooing/garden/devices.list`),
-and each project's `devices.list` links to it. A submodule checkout carries
-garden's tools but never a list of its own: `board.sh` looks beside its
-checkout, then at the root of the project it is a submodule of.
-
-Every project on this bench runs this way, or is moving over: moisture and
-irrigation first, then lightning, color_point and wren-rs.
 
 ## Using the crates
 

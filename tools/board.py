@@ -1,5 +1,8 @@
 """Ask garden's board.sh whether a project may open a port or touch a board.
 
+The answer comes from the project's own `devices.list`: board.sh, in the
+project's `garden` submodule, finds it at the project's root.
+
 **A bridge, not a second copy of the rule.** The rule -- which boards a project
 may touch, and what to do with one it cannot identify -- lives in
 `tools/board.sh`, beside this file. A Python tool that re-implemented it would
@@ -18,13 +21,13 @@ From a project's Python tool, with garden as the project's submodule:
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "garden" / "tools"))
     import board
 
-    refusal = board.port_refusal("/dev/serial/by-id/...", project="color_point")
+    refusal = board.port_refusal("/dev/serial/by-id/...")
     if refusal is not None:
         sys.exit(f"refusing: {refusal}")
 
 From a shell, to see an answer by hand:
 
-    python3 garden/tools/board.py <project> <port>
+    python3 garden/tools/board.py <port>
 """
 
 import pathlib
@@ -54,17 +57,14 @@ exit 11
 """
 
 
-def _ask(function, argument, project):
+def _ask(function, argument):
     """Run one of board.sh's refusal functions; the refusal, or None."""
     if not BOARD_SH.is_file():
         return f"garden's board.sh is missing ({BOARD_SH}), so nothing can be checked"
     environment = {
-        # The project the refusal is decided for. Named explicitly, never
-        # inherited: a stray BOARD_PROJECT left in the environment would
-        # otherwise decide for whichever project ran this.
-        "BOARD_PROJECT": project,
         # A search path for bash and the commands board.sh calls, and nothing
-        # else from the caller's environment.
+        # else from the caller's environment -- in particular no DEVICES_LIST,
+        # which would point the check at some other list than the project's.
         "PATH": "/usr/local/bin:/usr/bin:/bin",
     }
     try:
@@ -86,24 +86,24 @@ def _ask(function, argument, project):
     return f"the check failed (status {result.returncode}): {result.stderr.strip() or output or 'no output'}"
 
 
-def port_refusal(port, project):
-    """Why `project` must not open `port`, or None when it may.
+def port_refusal(port):
+    """Why this project must not open `port`, or None when it may.
 
     Asked of sysfs, never of the port itself: opening it is what restarts most
     of these boards. A port whose board cannot be told is refused.
     """
-    return _ask("board_port_refusal", str(port), project)
+    return _ask("board_port_refusal", str(port))
 
 
-def board_refusal(identity, project):
-    """Why `project` must not touch the board with this MAC or id, or None."""
-    return _ask("board_refusal", str(identity), project)
+def board_refusal(identity):
+    """Why this project must not touch the board with this MAC or id, or None."""
+    return _ask("board_refusal", str(identity))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit("usage: board.py <project> <port>")
-    refusal = port_refusal(sys.argv[2], project=sys.argv[1])
+    if len(sys.argv) != 2:
+        sys.exit("usage: board.py <port>")
+    refusal = port_refusal(sys.argv[1])
     if refusal is None:
         print("allowed")
     else:

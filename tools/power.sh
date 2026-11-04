@@ -16,15 +16,14 @@
 #
 # ## The boards that must never be cut
 #
-# The bench carries several projects' boards on the same hubs, and one of them
-# is a *running* lightning monitor. A board flagged `forbidden` is refused, and
-# so is one owned by another project than the one asking -- see `board.sh`.
-# Both refusals are by MAC, so neither depends on where the board happens to be
+# Several projects' boards share the same hubs, and one of them is a *running*
+# lightning monitor. A project's tools touch only the boards on its own
+# `devices.list`, and of those never one flagged `forbidden` -- see `board.sh`.
+# Both refusals are by MAC, so neither depends on where a board happens to be
 # plugged in: the monitor once sat on a root port, outside every switchable hub,
 # which was luck rather than design.
 #
-# Run from a project, through its wrapper `tools/power.sh`, which names the
-# project:
+# Run from a project, through its wrapper `tools/power.sh`:
 #
 #   tools/power.sh list
 #   tools/power.sh cycle ls                   # by name, from devices.list
@@ -99,8 +98,8 @@ cmd_list() {
     local list
     list="$(devices_list)" || { board_list_missing; exit 1; }
 
-    local seen="" name mac flags found hub port tty state owner
-    printf "%-12s %-20s %-12s %-8s %-6s %-10s %s\n" NAME MAC OWNER HUB PORT TTY STATE
+    local seen="" name mac flags found hub port tty state
+    printf "%-12s %-20s %-8s %-6s %-10s %s\n" NAME MAC HUB PORT TTY STATE
     while read -r name mac _rest; do
         [ -n "$name" ] || continue
         mac="${mac^^}"
@@ -122,14 +121,13 @@ cmd_list() {
             fi
         fi
         board_forbidden "$mac" && state="REFUSED: $(board_forbidden_why "$mac")"
-        owner="$(board_owner "$mac")"
-        printf "%-12s %-20s %-12s %-8s %-6s %-10s %s\n" "$name" "$mac" "${owner:--}" "$hub" "$port" "$tty" "$state"
+        printf "%-12s %-20s %-8s %-6s %-10s %s\n" "$name" "$mac" "$hub" "$port" "$tty" "$state"
     done < <(grep -vE '^[[:space:]]*(#|$)' "$list")
 
     while read -r serial hub port tty; do
         [[ " $seen " == *" ${serial^^} "* ]] && continue
-        printf "%-12s %-20s %-12s %-8s %-6s %-10s %s\n" "?" "$serial" "-" "$hub" "$port" "$tty" \
-            "not in devices.list"
+        printf "%-12s %-20s %-8s %-6s %-10s %s\n" "?" "$serial" "$hub" "$port" "$tty" \
+            "not this project's -- not on its devices.list"
     done < <(inventory | sort)
 }
 

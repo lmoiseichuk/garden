@@ -1,10 +1,15 @@
-# The boards on this bench: `name  MAC  [hub  port]  [flags]  owner=<project>  [# why]`.
+# A project's boards: `name  MAC  [hub  port]  [flags]  [serial=<usb serial>]  [# why]`.
 #
-# **One list for the bench, kept here.** Copy to `devices.list` (gitignored)
-# and put your own in, then link each project to it, so every project's tools
-# read the same file:
+# **Each project keeps its own**, at its root, listing only the boards that
+# project works with. Copy this file there as `devices.list` (gitignored) and put
+# your boards in:
 #
-#     cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
+#     cp garden/devices.list.example devices.list
+#     $EDITOR devices.list
+#
+# Every tool in garden refuses a board that is not on the project's list: each
+# project works with its own boards, and another project's are not its
+# business. Garden itself has no list -- it shares the code, not the boards.
 #
 # Every script that can write to or power-cycle a device looks the board up here
 # first, because /dev/ttyACM<n> numbering shuffles between plug-ins and a guard
@@ -25,39 +30,34 @@
 # is plugged in, which is where the truth is. Recorded, they are what lets it
 # cut a board that has stopped enumerating.
 #
-# ## owner, and serial
+# ## serial
 #
-#   owner=<project>   the project whose board it is: the name of its directory,
-#                     `moisture`, `lightning`, `color_point`. Any other
-#                     project's scripts refuse it, and so does a script run
-#                     from no project at all. **Every entry needs one**: an
-#                     entry without is refused to everybody, so that a list in
-#                     the old format cannot open every board on it.
 #   serial=<serial>   the USB serial of a console reached through a bridge with
 #                     a serial of its own -- a CH343 -- which is not the board's
 #                     MAC. It lets a port be traced to its board without opening
 #                     it. A CH340 has no serial at all, and its port is refused
 #                     by every check that asks which board is behind it.
 #
+# ## flags
+#
+#   forbidden   never write to it, never cut its power, wherever it is plugged.
+#               For one of the project's own boards that must be left alone --
+#               a probe to be replugged rather than cut, a live device whose
+#               interruption costs more than reaching it. The text after `#` is
+#               quoted back when a script refuses.
+#
 # ## What is refused
 #
 # `board.sh` refuses -- by MAC, wherever the board is plugged in -- a board that
-# is flagged `forbidden`, owned by another project, has no owner, or is not on
-# this list; and a port whose board it cannot tell. Every one of those fails
-# closed, because the board that must not be touched is exactly the one a
-# confused invocation would otherwise reach.
+# is not on this list, one flagged `forbidden`, and no board named at all; and a
+# port whose board it cannot tell. Every one of those fails closed, because the
+# board that must not be touched is exactly the one a confused invocation would
+# otherwise reach.
 #
-# ## flags
-#
-#   forbidden   never write to it, never cut its power, wherever it is plugged
-#               -- its owner's scripts included. For a live device whose
-#               interruption costs more than the convenience of reaching it.
-#               The text after `#` is quoted back when a script refuses.
-#
-# `board_mac` with no name, as a project's flash script uses it, takes the
-# asking project's first entry. `power.sh cycle` always needs a name.
+# `board_mac` with no name, as a project's flash script uses it, takes the first
+# entry. `power.sh cycle` always needs a name.
 
-# name       MAC                  flags       owner            # why
-example      AA:BB:CC:DD:EE:FF                owner=moisture
-# bridged    11:22:33:44:55:66                owner=irrigation  serial=0123456789  # a console through a CH343
-# other      11:22:33:44:55:66    forbidden   owner=lightning   # somebody else's, and running
+# name       MAC                  hub    port   flags       # why
+example      AA:BB:CC:DD:EE:FF    5-1    2
+# bridged    11:22:33:44:55:66                serial=0123456789   # a console through a CH343
+# probe      11:22:33:44:55:66                forbidden           # replug to recover, never cut its power

@@ -27,3 +27,6 @@ rustc-ice-*.txt
 # local to this bench, never in a repository. See devices.list.example.
 devices.list
 private.list
+
+# Python byte code, from running the tools.
+__pycache__/

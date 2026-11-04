@@ -1,30 +1,28 @@
-# Which boards this bench has, whose each one is, and which of them a script
-# may touch.
+# Which boards a project has, and which of them a script may touch.
 #
-# **One list for the whole bench.** Every project here shares one bench: the
-# moisture boards, the lightning monitor, the irrigation controller and the
-# rest sit on the same hubs and enumerate as the same kind of port. Each project
-# kept a `devices.list` of its own, and each said different things about the
-# same boards -- one project's list forbade every board of another, the other's
-# forbade only one board. This is the one list, `devices.list` beside garden's
-# `tools/`, and a project's own `devices.list` is a link to it.
+# **Each project works with its own boards, and only those.** A project keeps
+# its own `devices.list` at its root -- gitignored, the boards that project
+# uses -- and every tool here refuses any board that is not on it. The code is
+# shared, through the project's `garden` submodule, so it is written once; the
+# lists are not, because a project has no business with another's boards.
 #
-# **The MACs are not in the scripts, and not in any repository.** They are this
+# **The MACs are not in the scripts, and not in any repository.** They are a
 # bench's identities; the scripts are the part worth sharing. `devices.list` is
-# gitignored, `devices.list.example` shows the format, and a clone is somebody
-# else's bench rather than a copy of this one.
+# gitignored, garden's `devices.list.example` shows the format, and a clone is
+# somebody else's bench rather than a copy of this one.
 #
 # Sourced by `tools/power.sh`, and by a project's own scripts through the
-# wrapper in its `tools/`, which names the project first -- see
-# `board_project`. A project carries garden as a submodule, `<project>/garden`,
-# so the wrapper reaches this file at `../garden/tools/board.sh`.
+# wrapper in its `tools/`. A project carries garden as a submodule,
+# `<project>/garden`, so the wrapper reaches this file at
+# `../garden/tools/board.sh`, and this file finds the project's list two levels
+# up from itself.
 #
 # Where a MAC comes from, first match wins:
 #
 #   1. `$BOARD_MAC` in the environment    -- for a one-off or for CI
 #   2. the entry named `$BOARD`, or the name passed to `board_mac`
 #
-# Format: `name  MAC  [hub  port]  [flags]  owner=<project>  [serial=<usb serial>]  [# why]`.
+# Format: `name  MAC  [hub  port]  [flags]  [serial=<usb serial>]  [# why]`.
 #
 # **Hub and port are the fallback that makes a missing board reachable.** While
 # a board is plugged in, sysfs is the better answer -- it is live, so it follows
@@ -33,24 +31,19 @@
 # that is exactly when its power needs cutting. Without a stored location there
 # is nothing left to cut.
 
-# The devices file, or failure if there is none.
+# The project's devices file, or failure if there is none.
 #
-# **One file on the bench, found from either place this script runs:**
+# * `$DEVICES_LIST`, when set -- for a test, or a project laid out differently.
+# * The root of the project this garden is a submodule of:
+#   `moisture/devices.list` for `moisture/garden/tools/board.sh`.
 #
-# * `$DEVICES_LIST`, when set -- for a test, or a bench laid out differently.
-# * Beside garden's own checkout, `~/src/dooing/garden/devices.list`: the
-#   file itself, where the bench keeps it.
-# * At the root of the project this garden is a submodule of --
-#   `moisture/devices.list` for `moisture/garden/tools/board.sh`. That is the
-#   project's link to the file above, never a copy: copies are what made the
-#   lists disagree.
-#
-# A `-f` test follows the link, so a link pointing nowhere counts as no list.
+# **Never one of garden's own.** Garden has no boards; run from garden's own
+# checkout, there is no list, and every board is refused.
 devices_list() {
     local here
     here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     local candidate
-    for candidate in "${DEVICES_LIST:-}" "$here/../devices.list" "$here/../../devices.list"; do
+    for candidate in "${DEVICES_LIST:-}" "$here/../../devices.list"; do
         if [[ -n "$candidate" && -f "$candidate" ]]; then
             printf '%s\n' "$candidate"
             return 0
@@ -59,51 +52,19 @@ devices_list() {
     return 1
 }
 
-# Which project is asking, or nothing when it cannot be told.
-#
-# **Named by the project's wrapper**, `BOARD_PROJECT=moisture` in moisture's
-# `tools/board.sh`, because a name written in the project's own repository is
-# the one thing here that cannot be wrong about which project it is.
-#
-# Without it, the repository the command runs in: the basename of its git
-# top level, which is the project's directory name -- `moisture`, `lightning`,
-# `color_point`. Run from anywhere else, there is no project, and every board
-# that has an owner is somebody else's -- see `board_forbidden`.
-board_project() {
-    if [[ -n "${BOARD_PROJECT:-}" ]]; then
-        printf '%s\n' "$BOARD_PROJECT"
-        return 0
-    fi
-    local top
-    top="$(git rev-parse --show-toplevel 2>/dev/null)" || return 0
-    basename "$top"
-}
-
-# The MAC for a name, uppercased. With no name, the asking project's first
-# entry.
-#
-# **The project's first, not the file's.** The first entry used to be the
-# default because the list was one project's; in the bench's list the first
-# line may be another project's board, and a bare `power.sh cycle` would have
-# reached for it.
+# The MAC for a name, uppercased. With no name, the list's first entry.
 board_mac() {
     if [[ -n "${BOARD_MAC:-}" ]]; then
         printf '%s\n' "${BOARD_MAC^^}"
         return 0
     fi
-    local want="${1:-${BOARD:-}}" list project
+    local want="${1:-${BOARD:-}}" list
     list="$(devices_list)" || return 1
-    project="$(board_project)"
-    awk -v want="${want,,}" -v project="$project" '
+    awk -v want="${want,,}" '
         /^[[:space:]]*(#|$)/ { next }
         { name = tolower($1) }
         want != "" && name == want { print toupper($2); found = 1; exit }
-        want == "" && !first {
-            for (i = 3; i <= NF; i++) {
-                if ($i ~ /^#/) break
-                if ($i == "owner=" project) { first = toupper($2); break }
-            }
-        }
+        want == "" && !first { first = toupper($2) }
         END { if (!found && want == "" && first) print first }
     ' "$list"
 }
@@ -145,7 +106,7 @@ board_location() {
 # Every flag on the entry owning `$1` (a MAC), space separated.
 #
 # Flags are any bare words after the MAC that are not a hub/port pair and not
-# the owner, so the columns stay optional without needing placeholders.
+# a `serial=`, so the columns stay optional without needing placeholders.
 board_flags() {
     local mac="${1^^}" list
     list="$(devices_list)" || return 1
@@ -158,30 +119,10 @@ board_flags() {
                 if ($i ~ /^#/) break
                 # A hub is like 5-1 or 1-1.2; a port is a bare number.
                 if ($i ~ /^[0-9]+-[0-9.]+$/ || $i ~ /^[0-9]+$/) continue
-                if ($i ~ /^owner=/ || $i ~ /^serial=/) continue
+                if ($i ~ /^serial=/) continue
                 out = out (out == "" ? "" : " ") $i
             }
             print out
-            exit
-        }
-    ' "$list"
-}
-
-# The project that owns the entry for `$1` (a MAC), or nothing.
-#
-# An entry with no owner is the bench's own -- a hub, a probe every project
-# uses -- and is any project's to touch unless a flag says otherwise.
-board_owner() {
-    local mac="${1^^}" list
-    list="$(devices_list)" || return 1
-    awk -v mac="$mac" '
-        /^[[:space:]]*(#|$)/ { next }
-        toupper($2) != mac { next }
-        {
-            for (i = 3; i <= NF; i++) {
-                if ($i ~ /^#/) break
-                if ($i ~ /^owner=/) { print substr($i, 7); exit }
-            }
             exit
         }
     ' "$list"
@@ -196,20 +137,15 @@ board_owner() {
 #
 # * **nothing names it** -- an empty argument. A guard handed no board cannot
 #   say which board it is guarding, so it says no.
-# * **there is no list.** The list is where the refusals live; without it there
-#   is nothing to check against, and "nothing to refuse" is the wrong answer.
-# * **the list does not have it.** An unlisted board may be a project's not yet
-#   entered, and the bench cannot tell.
-# * **it is flagged `forbidden`**: nobody's scripts touch it, its owner's
-#   included -- a live device whose interruption costs more than the
-#   convenience of reaching it.
-# * **its entry has no owner.** Every board on the bench has one; an entry
-#   without is a list in the old format, and an old list must not open every
-#   board on it.
-# * **another project owns it.** One project's bench work has no business on
-#   another's board. And **a project that cannot be told is no project**: run
-#   from outside every repository with no `BOARD_PROJECT`, every board is
-#   somebody else's.
+# * **there is no list.** The list is where the project's boards are; without
+#   it there is nothing to check against, and "nothing to refuse" is the wrong
+#   answer.
+# * **the project's list does not have it.** Each project works with its own
+#   boards only, and a board it has not listed is somebody else's, or nobody's
+#   yet.
+# * **it is flagged `forbidden`**: the project lists it so that it is never
+#   written to or power-cycled -- a probe that must be replugged rather than
+#   cut, a live device whose interruption costs more than reaching it.
 #
 # Failing closed is the point: the board that must not be touched is exactly
 # the one a confused invocation would otherwise reach.
@@ -217,39 +153,26 @@ board_owner() {
 # **The argument is the identity column** -- a MAC, or a small sensor's die id
 # -- never a name. `board_mac` turns a name into one.
 board_refusal() {
-    local identity="${1^^}" list owner project note
+    local identity="${1^^}" list note
     if [[ -z "$identity" ]]; then
         echo "no board given -- this cannot tell which board it is guarding"
         return 0
     fi
     if ! list="$(devices_list)"; then
-        echo "there is no devices.list, so nothing can be checked"
+        echo "there is no devices.list for this project, so nothing can be checked"
         return 0
     fi
     if [[ -z "$(board_name_of "$identity")" ]]; then
-        echo "$identity is not in devices.list -- add it, with its owner, first"
+        echo "$identity is not on this project's devices.list -- not one of its boards"
         return 0
     fi
-
-    # The entry's own note: what the board is says more about why to keep away
-    # than whose it is.
-    note="$(awk -v mac="$identity" '
-        /^[[:space:]]*(#|$)/ { next }
-        toupper($2) == mac && index($0, "#") { print substr($0, index($0, "#") + 1); exit }
-    ' "$list" | sed 's/^ *//')"
-
     if [[ " $(board_flags "$identity") " == *" forbidden "* ]]; then
+        # The entry's own note says why, when it has one.
+        note="$(awk -v mac="$identity" '
+            /^[[:space:]]*(#|$)/ { next }
+            toupper($2) == mac && index($0, "#") { print substr($0, index($0, "#") + 1); exit }
+        ' "$list" | sed 's/^ *//')"
         echo "${note:-flagged forbidden in devices.list}"
-        return 0
-    fi
-    owner="$(board_owner "$identity")"
-    if [[ -z "$owner" ]]; then
-        echo "its entry in devices.list has no owner= -- give it one"
-        return 0
-    fi
-    project="$(board_project)"
-    if [[ "$owner" != "$project" ]]; then
-        echo "${owner}'s board${note:+ ($note)}, and this is ${project:-no project -- run it from a project, or set BOARD_PROJECT}"
         return 0
     fi
     return 1
