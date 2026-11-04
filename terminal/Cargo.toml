@@ -20,7 +20,15 @@ description = "The serial console every ESP device here grew for itself -- line 
 #
 # No `[build-dependencies]`, deliberately: `build.rs` reads the one setting it
 # needs with the standard library. See the reasoning there.
-esp-idf-hal = "0.46"
+#
+# **A range, not one version**, so the console can go where the projects are:
+# 0.46 (esp-idf-sys 0.37) for moisture and irrigation, 0.47 (sys 0.38) under
+# color_point's esp-idf-svc 0.53. Cargo's `links` rule allows one esp-idf-sys
+# in a build, so an exact "0.46" here would refuse color_point outright. The
+# parts used -- `delay`, `cpu`, `task::watchdog`, `sys` -- are the same in
+# both, and a color_point build with this crate linked in compiled clean
+# against 0.47.0 / 0.38.1. A project's lock file still decides which it gets.
+esp-idf-hal = ">=0.46, <0.48"
 
 # `datetime` is here, and the grammar it parses is there.
 clock = { path = "../clock" }

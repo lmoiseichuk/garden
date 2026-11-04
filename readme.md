@@ -322,11 +322,15 @@ made in one would belong to no branch anyone pushes.
 build the projects that use it; the list is in each project's manifests (`grep
 -r garden */Cargo.toml`).
 
-**One `esp-idf-hal` for all of them: 0.46**, which brings `esp-idf-sys` 0.37.
-`esp-idf-sys` declares `links = "esp_idf"`, so one firmware can link only one
-version of it, and every ESP crate here has to move to a new one together. A
-project on `esp-idf-svc` 0.53 -- which needs `esp-idf-sys` 0.38 -- cannot use
-these until they do.
+**One `esp-idf-sys` in a firmware, and the ESP crates here say which they
+accept.** `esp-idf-sys` declares `links = "esp_idf"`, so one firmware can link
+only one version of it. `nvs`, `machine`, `restart` and `portal` ask for
+`esp-idf-hal` 0.46 exactly, which brings `esp-idf-sys` 0.37; a project on
+`esp-idf-svc` 0.53 -- which needs `esp-idf-sys` 0.38 -- cannot use them yet.
+`terminal` accepts a range, `>=0.46, <0.48`: 0.46 where a project is on it,
+0.47 (sys 0.38) under `esp-idf-svc` 0.53, measured by a color_point build with
+it linked in. Each of the others gets the same range when a project on 0.53
+first needs it, after the same build.
 
 **Not a workspace**, for the reason moisture gives: each crate is built from
 inside the project that uses it, with that project's toolchain and

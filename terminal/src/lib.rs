@@ -228,11 +228,13 @@ const CONSOLE_UART: sys::uart_port_t = sys::uart_port_t_UART_NUM_0;
 /// deprecated.** Their replacements, `uart_vfs_dev_use_driver` and
 /// `uart_vfs_dev_port_set_rx_line_endings`, are declared in
 /// `driver/uart_vfs.h`, which `esp-idf-sys` 0.37 does not bind -- they do not
-/// exist on the Rust side. The old names are declared in `esp_vfs_dev.h`, which
-/// it does bind, and from v5.3 each is an `alias` of its replacement: the same
-/// function under a second name. (Before v5.3 they were the only names, so
-/// this spelling also builds on v5.2.) The USB port's calls above are old names
-/// too, and on v5 the bindings leave them no choice either.
+/// exist on its Rust side. (0.38 binds it, on v5.3 and later; this crate
+/// builds against both, so it uses the names both have.) The old names are
+/// declared in `esp_vfs_dev.h`, which both bind, and from v5.3 each is an
+/// `alias` of its replacement: the same function under a second name. (Before
+/// v5.3 they were the only names, so this spelling also builds on v5.2.) The
+/// USB port's calls above are old names too, and on v5 the 0.37 bindings leave
+/// them no choice either.
 #[cfg(not(esp_idf_esp_console_usb_serial_jtag))]
 fn bring_up_input() -> sys::esp_err_t {
     // The driver takes the port as the C enum `uart_port_t`, the VFS calls as a
