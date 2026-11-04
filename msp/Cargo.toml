@@ -1,0 +1,16 @@
+[package]
+name = "msp"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "The Moisture Sensor Protocol wire format -- see doc/msp.md"
+
+# `no_std`, no dependencies and no allocator, deliberately. The SS speaks these
+# same bytes on a CH32V003 with 16 KB of flash and no hardware multiply, so
+# anything this crate cannot do there does not belong in it. The two
+# implementations have to agree byte for byte, and keeping this one within reach
+# of the other is the cheapest way to hold that.
+[dependencies]
+
+[profile.release]
+opt-level = "z"
