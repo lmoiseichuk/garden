@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The access point's name and password.
 //!
 //! **The password is generated at boot and not kept.** A panel that ships with

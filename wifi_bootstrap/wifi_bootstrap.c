@@ -1,3 +1,5 @@
+// garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+
 /* WIFI_INIT_CONFIG_DEFAULT() is a C macro, so it does not survive into the
  * Rust bindings -- only its documentation does. Hand-filling wifi_init_config_t
  * instead would mean copying ~25 Kconfig-derived numbers plus two internal

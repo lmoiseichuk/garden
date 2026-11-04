@@ -1,7 +1,7 @@
 [package]
 name = "machine"
 version = "0.1.0"
-authors = ["LM"]
+authors = ["Leonid Moiseichuk"]
 edition = "2021"
 license = "MIT"
 description = "Who an ESP32 says it is: the machine id every MSP frame carries, and how a MAC is printed"

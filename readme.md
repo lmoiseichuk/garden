@@ -1,6 +1,6 @@
 # garden
 
-The crates and tools shared between LM's projects: the moisture network, the
+The crates and tools shared between my projects: the moisture network, the
 irrigation controller and whatever grows next to them. Each piece moved here
 from the project that grew it, once a second project needed it; until then it
 belonged to that project.
@@ -90,9 +90,9 @@ exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../garden/tools/power.sh" "$
 one commit, and names a crate by path inside its own tree:
 
 ```
-~/src/dooing/moisture/garden          the submodule, at the commit moisture's tree records
-~/src/dooing/moisture/src/relay/Cargo.toml:   terminal = { path = "../../garden/terminal" }
-~/src/dooing/irrigation/garden
+moisture/garden                       the submodule, at the commit moisture's tree records
+moisture/src/relay/Cargo.toml:        terminal = { path = "../../garden/terminal" }
+irrigation/garden
 ```
 
 Clone a project with its submodule, or fetch it afterwards:
@@ -109,11 +109,12 @@ lives wherever cargo puts it. A submodule gives both a fixed path and a pin,
 and the pin is part of the project's own commit -- so a project's image is
 stamped with one commit that names garden's too.
 
-**Garden is edited in its own checkout**, `~/src/dooing/garden`, and only
-there. A change reaches a project when that project's pin moves:
+**Garden is edited in its own checkout** -- a clone of garden itself, not a
+project's submodule -- and only there. A change reaches a project when that
+project's pin moves:
 
 ```
-cd ~/src/dooing/<project>/garden && git fetch && git checkout <commit>
+cd <project>/garden && git fetch && git checkout <commit>
 cd .. && git add garden && git commit
 ```
 

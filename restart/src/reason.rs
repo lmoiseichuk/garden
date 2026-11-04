@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Why the board last restarted, in the IDF's own words.
 //!
 //! **A number is not enough, and neither is "cold or warm".** A board that

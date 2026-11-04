@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Host checks for the CRC a restore's `ack` carries.
 //!
 //! **Tests the real module** -- `src/crc.rs`, which depends on nothing, so

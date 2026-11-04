@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The access point a person raises by pressing a button.
 //!
 //! Three things that every device with a web page needs and that must not

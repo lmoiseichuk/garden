@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+
+# garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+
 # Cut and restore USB power to a board, addressed by its MAC.
 #
 # The hub can switch ports individually, which is the only way to power-cycle a

@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Tell this crate whether the console is on USB-Serial/JTAG.
 //!
 //! That one fact decides which port `Terminal::new` brings the console up on

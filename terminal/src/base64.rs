@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Base64, so a device store can travel over a console.
 //!
 //! **Why encode text that is already text.** The readings are CSV and the

@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The serial console, minus whatever is actually device-specific.
 //!
 //! **Three devices grew one of these independently.** The panel, the gate and

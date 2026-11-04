@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Why this board last restarted, and the watchdog that restarts it when its
 //! main loop stops coming round.
 //!

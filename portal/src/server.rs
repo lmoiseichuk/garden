@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The web server behind the access point, and the captive portal that opens it.
 //!
 //! **What each device serves is its own; how it is served is not.** The panel

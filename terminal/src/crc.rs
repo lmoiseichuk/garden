@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The checksum a restore's `ack` carries.
 //!
 //! **CRC-16/CCITT-FALSE: poly `0x1021`, init `0xFFFF`, no reflection, no final

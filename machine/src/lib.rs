@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Who this board says it is.
 //!
 //! **The same four bytes, derived three times.** The large sensor, the gate and

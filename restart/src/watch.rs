@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Watching one task: the IDF's task watchdog, armed at run time for the task
 //! that asks, with a restart when that task stops checking in.
 //!

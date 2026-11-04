@@ -1,7 +1,7 @@
 [package]
 name = "nvs"
 version = "0.1.0"
-authors = ["LM"]
+authors = ["Leonid Moiseichuk"]
 edition = "2021"
 license = "MIT"
 description = "ESP-IDF non-volatile storage, with the handle closed by the type rather than by the caller"

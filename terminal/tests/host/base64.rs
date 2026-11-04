@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Host checks for the base64 a device store travels over.
 //!
 //! **Tests the real module** — this crate's `src/base64.rs`, which depends on

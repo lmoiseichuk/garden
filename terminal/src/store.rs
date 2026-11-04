@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Getting a device's durable state off it, and back on.
 //!
 //! **The panel had this and nothing else did, for a historical reason rather

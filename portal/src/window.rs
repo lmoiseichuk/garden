@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The sixty seconds an access point stays up, and what re-arms them.
 //!
 //! **Pure timing, deliberately.** Nothing here touches a radio: what "raise" and

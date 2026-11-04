@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! Non-volatile storage — thin, safe-ish wrappers over ESP-IDF's `nvs_*` API.
 //!
 //! **Four devices had written this, four different ways.** The large sensor had

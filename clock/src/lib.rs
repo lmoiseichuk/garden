@@ -1,3 +1,8 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//! Reworked from Howard Hinnant's days_from_civil and civil_from_days, "chrono-Compatible
+//! Low-Level Date Algorithms" (https://howardhinnant.github.io/date_algorithms.html), which
+//! he donated to the public domain.
+//!
 // `no_std` everywhere except under `cargo test`, where the harness needs std.
 #![cfg_attr(not(test), no_std)]
 

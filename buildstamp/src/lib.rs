@@ -1,3 +1,5 @@
+//! garden project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
 //! The firmware version string, composed once and the same way for every device.
 //!
 //! **A build script helper, not firmware.** Every device crate depends on this
