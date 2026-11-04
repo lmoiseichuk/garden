@@ -17,6 +17,24 @@ belonged to that project.
 | `restart` | why the board last restarted, by name, and the task watchdog on a main loop | |
 | `buildstamp` | the firmware version string, `<major>.<minor>.<commit>`, for a build script | |
 
+One piece is not a crate:
+
+| Component | What it owns |
+|---|---|
+| `wifi_bootstrap` | an ESP-IDF C component exposing `WIFI_INIT_CONFIG_DEFAULT()` as `garden_wifi_init_config_default`: the macro has no symbol the Rust bindings can reach, and four lines of C call it instead of copying its two dozen Kconfig-derived values into Rust |
+
+A firmware pulls it in from its manifest, and -- because esp-idf-sys has been
+seen not to act on the metadata alone -- from its `.cargo/config.toml` too:
+
+```toml
+[[package.metadata.esp-idf-sys.extra_components]]
+component_dirs = ["../../../garden/wifi_bootstrap"]
+```
+```toml
+[env]
+EXTRA_COMPONENT_DIRS = { value = "../../../garden/wifi_bootstrap", relative = true }
+```
+
 **A crate here knows no project.** What differs between projects comes in from
 the device: `portal`'s network name and NVS namespace are a
 `credentials::Project` the device passes at boot, and a console's commands are
