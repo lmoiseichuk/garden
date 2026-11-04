@@ -16,7 +16,8 @@
 #
 # Sourced by `tools/power.sh`, and by a project's own scripts through the
 # wrapper in its `tools/`, which names the project first -- see
-# `board_project`.
+# `board_project`. A project carries garden as a submodule, `<project>/garden`,
+# so the wrapper reaches this file at `../garden/tools/board.sh`.
 #
 # Where a MAC comes from, first match wins:
 #
@@ -34,15 +35,27 @@
 
 # The devices file, or failure if there is none.
 #
-# Garden's own, beside this directory -- never a project's copy, which is what
-# made the lists disagree.
+# **One file on the bench, found from either place this script runs:**
+#
+# * `$DEVICES_LIST`, when set -- for a test, or a bench laid out differently.
+# * Beside garden's own checkout, `~/src/dooing/garden/devices.list`: the
+#   file itself, where the bench keeps it.
+# * At the root of the project this garden is a submodule of --
+#   `moisture/devices.list` for `moisture/garden/tools/board.sh`. That is the
+#   project's link to the file above, never a copy: copies are what made the
+#   lists disagree.
+#
+# A `-f` test follows the link, so a link pointing nowhere counts as no list.
 devices_list() {
     local here
     here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    if [[ -f "$here/../devices.list" ]]; then
-        printf '%s\n' "$here/../devices.list"
-        return 0
-    fi
+    local candidate
+    for candidate in "${DEVICES_LIST:-}" "$here/../devices.list" "$here/../../devices.list"; do
+        if [[ -n "$candidate" && -f "$candidate" ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
     return 1
 }
 

@@ -28,11 +28,11 @@ seen not to act on the metadata alone -- from its `.cargo/config.toml` too:
 
 ```toml
 [[package.metadata.esp-idf-sys.extra_components]]
-component_dirs = ["../../../garden/wifi_bootstrap"]
+component_dirs = ["../../garden/wifi_bootstrap"]
 ```
 ```toml
 [env]
-EXTRA_COMPONENT_DIRS = { value = "../../../garden/wifi_bootstrap", relative = true }
+EXTRA_COMPONENT_DIRS = { value = "../../garden/wifi_bootstrap", relative = true }
 ```
 
 **A crate here knows no project.** What differs between projects comes in from
@@ -61,7 +61,7 @@ from no project at all refuses every owned board: failing closed is the point.
 
 A project links its `devices.list` to this one and keeps its `tools/power.sh`
 and `tools/board.sh` as two-line wrappers that name the project and run
-garden's:
+garden's, from its submodule:
 
 ```
 cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
@@ -69,30 +69,52 @@ cd ~/src/dooing/<project> && ln -s ../garden/devices.list devices.list
 
 ```bash
 # <project>/tools/power.sh
-BOARD_PROJECT=<project> exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../garden/tools/power.sh" "$@"
+BOARD_PROJECT=<project> exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../garden/tools/power.sh" "$@"
 ```
 
-Moisture runs this way. Lightning, color_point and wren-rs still keep their own
-lists and tools, and move over one at a time.
+**The list itself stays here**, in this checkout (`~/src/dooing/garden/devices.list`),
+and each project's `devices.list` links to it. A submodule checkout carries
+garden's tools but never a list of its own: `board.sh` looks beside its
+checkout, then at the root of the project it is a submodule of.
+
+Every project on this bench runs this way, or is moving over: moisture and
+irrigation first, then lightning, color_point and wren-rs.
 
 ## Using the crates
 
-A project depends on a crate by path, with this repository checked out beside
-it:
+**A project carries garden as a git submodule**, `<project>/garden`, pinned to
+one commit, and names a crate by path inside its own tree:
 
 ```
-~/src/dooing/garden        this repository
-~/src/dooing/moisture      src/relay/Cargo.toml:  terminal = { path = "../../../garden/terminal" }
-~/src/dooing/irrigation
+~/src/dooing/moisture/garden          the submodule, at the commit moisture's tree records
+~/src/dooing/moisture/src/relay/Cargo.toml:   terminal = { path = "../../garden/terminal" }
+~/src/dooing/irrigation/garden
 ```
 
-**By path, not as a git dependency.** The repository is private and pushes are
-LM's, so a git dependency would hold every build of every project until the
-commit it names had been pushed. A path takes the checkout as it is. What a pin
-would have recorded -- which garden commit an image was built from -- a
-project's release tooling records instead, beside its own commit; moisture's
-`tools/release.sh` refuses a dirty garden for the same reason it refuses a dirty
-moisture.
+Clone a project with its submodule, or fetch it afterwards:
+
+```
+git clone --recurse-submodules <project url>
+git submodule update --init
+```
+
+**A submodule, not a cargo git dependency**, because the pin has to be a
+path: `wifi_bootstrap` is a C component that esp-idf-sys finds through
+`EXTRA_COMPONENT_DIRS`, which is a directory, and a git dependency's checkout
+lives wherever cargo puts it. A submodule gives both a fixed path and a pin,
+and the pin is part of the project's own commit -- so a project's image is
+stamped with one commit that names garden's too.
+
+**Garden is edited in its own checkout**, `~/src/dooing/garden`, and only
+there. A change reaches a project when that project's pin moves:
+
+```
+cd ~/src/dooing/<project>/garden && git fetch && git checkout <commit>
+cd .. && git add garden && git commit
+```
+
+The submodule checkouts inside the projects are pins, not workspaces: a commit
+made in one would belong to no branch anyone pushes.
 
 **A change here changes every project's next build.** Before changing a crate,
 build the projects that use it; the list is in each project's manifests (`grep
