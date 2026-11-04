@@ -435,7 +435,7 @@ impl Restore {
         open.written = chunk.to;
         // The CRC is over what was written, not over the base64, so it checks
         // the decode as well as the transfer.
-        crate::say!("ack {} {:04x}", open.written, msp::crc16(&bytes));
+        crate::say!("ack {} {:04x}", open.written, crate::crc::crc16(&bytes));
 
         // **Complete, so write it now.** This is the whole reason `total` is on
         // every line: the device can tell that a file is whole without being

@@ -9,12 +9,12 @@
 //! ## What is here
 //!
 //! * [`Terminal`] — the reader, with every one of those lessons folded in. On
-//!   USB-Serial/JTAG where the chip has it and on UART0 where it does not --
-//!   decided when this crate is compiled, see `bring_up_input`.
+//!   USB-Serial/JTAG when the device's console is there and on UART0 when it is
+//!   not -- decided when this crate is compiled, see `bring_up_input`.
 //! * [`Command`] and [`dispatch`] — a command *table*, so `help` is generated
 //!   from the same data the dispatcher uses and cannot drift from it.
-//! * [`datetime_on`] and [`bit_rate_on`] — two command bodies that were written
-//!   twice each, with the small real differences kept behind traits.
+//! * [`datetime_on`] — a command body that was written twice, with the small
+//!   real differences kept behind a trait.
 //! * [`Store`], [`backup`] and [`Restore`] — getting a device's durable state off
 //!   it and back on, which only the panel could do.
 //!
@@ -29,6 +29,7 @@ use std::io::Read as _;
 use esp_idf_hal::sys;
 
 pub mod base64;
+mod crc;
 mod store;
 
 pub use store::{backup, Restore, Store, CHUNK};
@@ -121,7 +122,7 @@ const RX_BUFFER: u32 = 4096;
 ///
 /// USB-Serial/JTAG only: the UART console runs with no transmit buffer at all,
 /// for the reason given on its `bring_up_input`.
-#[cfg(esp_idf_soc_usb_serial_jtag_supported)]
+#[cfg(esp_idf_esp_console_usb_serial_jtag)]
 const TX_BUFFER: u32 = 256;
 
 // === which port the console is on ==========================================
@@ -134,23 +135,25 @@ const TX_BUFFER: u32 = 256;
 // removes the branch that does not apply before the compiler reads it, so each
 // build contains one `bring_up_input` and never knows the other existed.
 //
-// The `cfg` is the chip's own capability, `SOC_USB_SERIAL_JTAG_SUPPORTED`,
+// The `cfg` is the device's console setting, `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`,
 // which this crate's `build.rs` forwards from ESP-IDF:
 //
-// * **ESP32-C3 and ESP32-C5** have the peripheral, and every board here built
-//   on one also puts its console there -- `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`
-//   in each device's `sdkconfig.defaults` -- so "has it" and "the console is on
-//   it" are the same statement for all of them.
-// * **The classic ESP32** (wingman) has no USB peripheral of any kind. Its
-//   console is UART0, which the board brings out through a CH340C USB-to-UART
-//   bridge. The S2 and C2 have no USB-Serial/JTAG either and would land here.
+// * **Set** on every moisture board built on an ESP32-C3 or ESP32-C5 -- each
+//   device's `sdkconfig.defaults` says so -- and their console is the chip's
+//   own USB port.
+// * **Unset** where the console is UART0 behind a USB-to-UART bridge: the
+//   wingman's classic ESP32, which has no USB peripheral of any kind, and the
+//   irrigation controller's ESP32-C6, which has one but whose console is the
+//   board's CH343. UART0 is ESP-IDF's default console, so a device that says
+//   nothing about its console lands here.
 //
-// **The chip is the axis, rather than the console setting, on purpose.** It
-// keeps every existing device on exactly the code it ran before, whatever its
-// sdkconfig says. A chip that *has* USB-Serial/JTAG but routes its console to
-// a UART -- an S3 board wired through a CH340, say -- would need the console
-// setting (`CONFIG_ESP_CONSOLE_UART`) as the axis instead. No such board is on
-// this bench.
+// **The setting is the axis, not the chip.** This crate tested the chip's
+// capability (`SOC_USB_SERIAL_JTAG_SUPPORTED`) until a chip that has the
+// peripheral was wired through a UART bridge: the capability then picked the
+// USB port, which nobody was listening on, and left UART0 with no driver
+// behind it. For every board that came before, the two tests agree -- each one
+// with the peripheral also puts its console on it -- so the change moved no
+// existing device.
 //
 // Both versions do the same three things, in the same order, and return what
 // the driver install said: install a driver with a receive buffer, point VFS
@@ -158,7 +161,7 @@ const TX_BUFFER: u32 = 256;
 // LF. `Terminal::new` then does the part they share.
 
 /// Bring up input on USB-Serial/JTAG, and return what the driver install said.
-#[cfg(esp_idf_soc_usb_serial_jtag_supported)]
+#[cfg(esp_idf_esp_console_usb_serial_jtag)]
 fn bring_up_input() -> sys::esp_err_t {
     // SAFETY: plain IDF setup calls, made once before anything reads stdin.
     unsafe {
@@ -190,11 +193,12 @@ fn bring_up_input() -> sys::esp_err_t {
 }
 
 /// The console's UART: number 0, where the ROM bootloader and ESP-IDF's default
-/// console both print, and the one wingman's CH340C is wired to.
+/// console both print, and the one wingman's CH340C and the irrigation
+/// controller's CH343 are wired to.
 ///
 /// A `uart_port_t` constant from the bindings rather than a bare `0`, so the
 /// driver call gets the type it declares on whichever architecture this is.
-#[cfg(not(esp_idf_soc_usb_serial_jtag_supported))]
+#[cfg(not(esp_idf_esp_console_usb_serial_jtag))]
 const CONSOLE_UART: sys::uart_port_t = sys::uart_port_t_UART_NUM_0;
 
 /// Bring up input on UART0, and return what the driver install said.
@@ -221,7 +225,7 @@ const CONSOLE_UART: sys::uart_port_t = sys::uart_port_t_UART_NUM_0;
 /// function under a second name. (Before v5.3 they were the only names, so
 /// this spelling also builds on v5.2.) The USB port's calls above are old names
 /// too, and on v5 the bindings leave them no choice either.
-#[cfg(not(esp_idf_soc_usb_serial_jtag_supported))]
+#[cfg(not(esp_idf_esp_console_usb_serial_jtag))]
 fn bring_up_input() -> sys::esp_err_t {
     // The driver takes the port as the C enum `uart_port_t`, the VFS calls as a
     // plain C `int`. Same port, same value; `as` only changes the type.
@@ -261,8 +265,8 @@ fn bring_up_input() -> sys::esp_err_t {
     }
 }
 
-/// A line-at-a-time reader over the console: USB-Serial/JTAG where the chip has
-/// it, UART0 where it does not. See `bring_up_input`.
+/// A line-at-a-time reader over the console: USB-Serial/JTAG when the console
+/// is there, UART0 when it is not. See `bring_up_input`.
 pub struct Terminal {
     pending: Vec<u8>,
     /// Set when a line grew past [`MAX_LINE`], and cleared when it ends. The
@@ -277,7 +281,7 @@ pub struct Terminal {
     /// each port.
     input_available: bool,
     /// What the driver install said -- `usb_serial_jtag_driver_install`, or
-    /// `uart_driver_install` on a chip without USB-Serial/JTAG -- so a failure
+    /// `uart_driver_install` when the console is a UART -- so a failure
     /// can be named.
     install_error: i32,
 }
@@ -297,7 +301,8 @@ impl Terminal {
     ///
     /// A UART console fails differently -- it can be read without a driver, and
     /// loses everything past its 128-byte FIFO instead. The first half is
-    /// `bring_up_input`, which is chosen per chip when this crate is compiled.
+    /// `bring_up_input`, which is chosen by the console setting when this crate
+    /// is compiled.
     pub fn new() -> Self {
         // **Kept, so a device can say *why* it cannot be typed at.** This used
         // to be discarded into a bool, and a panel whose driver refused to
@@ -602,17 +607,14 @@ pub fn print_help<Context>(context: &Context, table: &[Command<Context>]) {
 // --- what a device's console context has to expose --------------------------
 //
 // Separate traits rather than one with optional accessors, so a device that has
-// no radio simply cannot register `rate` -- a compile error rather than a
-// command that silently does nothing.
+// no clock simply cannot register `datetime` -- a compile error rather than a
+// command that silently does nothing. A project's own commands follow the same
+// pattern in its own crates: moisture's `rate`, which needs a 433 radio, lives
+// in its `ook433` beside the radio it sets.
 
 /// A context that can reach this device's clock.
 pub trait HasClock {
     fn clock(&mut self) -> &mut dyn Clock;
-}
-
-/// A context that can reach this device's radio settings.
-pub trait HasRadio {
-    fn radio(&mut self) -> &mut dyn Radio;
 }
 
 /// Both halves of a restore, borrowed together.
@@ -687,22 +689,6 @@ pub fn datetime_command<C: HasClock>() -> Command<C> {
         usage: "[[[[YYYY]MM]DD]HHMM]",
         help: "read the clock, or set it",
         run: run_datetime::<C>,
-        enabled: always,
-    }
-}
-
-fn run_rate<C: HasRadio>(context: &mut C, rest: &str) {
-    bit_rate_on(rest, context.radio());
-}
-
-/// Read or set the 433 MHz bit rate. See [`bit_rate`].
-pub fn rate_command<C: HasRadio>() -> Command<C> {
-    Command {
-        word: "rate",
-        aliases: &["rate433"],
-        usage: "[bits/s]",
-        help: "read the 433 bit rate, or set it",
-        run: run_rate::<C>,
         enabled: always,
     }
 }
@@ -843,92 +829,4 @@ pub fn datetime_on(rest: &str, device: &mut dyn Clock) {
             crate::say!("      202608171435, or the full 2026-08-17 14:35:00");
         }
     }
-}
-
-// --- bit rate ---------------------------------------------------------------
-
-/// What [`bit_rate`] needs from a device's radio.
-pub trait Radio {
-    /// The bit period currently in force, in microseconds.
-    fn bit_period_us(&self) -> u32;
-
-    /// The rate currently in force, in bits per second.
-    ///
-    /// **Not always the period back again.** A rate is stored as a period, and
-    /// the division truncates: 4800 bit/s is 208.33 µs, kept as 208, which reads
-    /// back as 4807. Reporting that to somebody who just typed `rate 4800` looks
-    /// exactly like the device refusing the value.
-    ///
-    /// A device that keeps the rate it was given should return it. The default
-    /// is for one that genuinely only holds a period.
-    fn bit_rate(&self) -> u32 {
-        1_000_000 / self.bit_period_us().max(1)
-    }
-    /// Adopt a new rate, in bits per second.
-    fn set_bit_rate(&mut self, bits_per_second: u32);
-    /// The rates this device will accept, inclusive.
-    ///
-    /// It differs honestly: the gate is an instrument and sweeps far past what
-    /// the link uses, where the panel is in service and should not be talked
-    /// into a rate no sensor transmits at.
-    fn accepts(&self) -> core::ops::RangeInclusive<u32>;
-}
-
-/// `rate` with no argument reads, with one sets.
-///
-/// **One command, one name, one unit.** The gate called this `rate` and reported
-/// `bps` over 100–100 000; the panel called it `rate433` and reported `bit/s`
-/// over 500–20 000. Same job, and somebody changing a link end to end had to
-/// remember which device called it what.
-pub fn bit_rate_on(rest: &str, radio: &mut dyn Radio) {
-    if !rest.is_empty() {
-        let Ok(rate) = rest.split_whitespace().next().unwrap_or("").parse::<u32>() else {
-            crate::say!("rate: want a whole number of bits per second");
-            return;
-        };
-        let accepted = radio.accepts();
-        if !accepted.contains(&rate) {
-            crate::say!("rate: out of range, {}..{} bit/s", accepted.start(), accepted.end());
-            return;
-        }
-        radio.set_bit_rate(rate);
-    }
-
-    let period = radio.bit_period_us();
-    crate::say!("rate: {} bit/s -- bit period {period} us", radio.bit_rate());
-    warn_if_truncating(period);
-}
-
-fn rate_of(bit_period_us: u32) -> u32 {
-    1_000_000 / bit_period_us.max(1)
-}
-
-/// Say so when the chosen rate cannot carry a worst-case frame.
-///
-/// **Because nothing downstream can tell this apart from a bad antenna.** Below
-/// the floor in [`msp::ook`], the longest run of identical bits a frame can hold
-/// outlasts the widest capture window the RMT can express, so the frame is cut
-/// in half and arrives as a CRC failure — the same symptom as being out of range.
-///
-/// The worst case is a padded ping from a gate whose clock is unset, which is
-/// exactly what a survey run sends — so this warning matters most on the runs it
-/// is most tempting to ignore it during.
-///
-/// The rate is still allowed. A gate is entitled to measure a rate that does not
-/// work, and half the point of that instrument is finding where the edges are.
-fn warn_if_truncating(bit_period_us: u32) {
-    if !msp::ook::truncates_worst_case(bit_period_us) {
-        return;
-    }
-    crate::say!(
-        "      WARNING: below ~{} bit/s a padded ping cannot be captured whole.",
-        rate_of(msp::ook::MIN_USABLE_BIT_PERIOD_US)
-    );
-    crate::say!(
-        "      {} identical bits at {bit_period_us} us outlast the {} ms window,",
-        msp::ook::MAX_LEVEL_RUN_BITS,
-        msp::ook::MAX_IDLE_GAP_US / 1000
-    );
-    crate::say!("      which is already the hardware maximum. Frames truncate and");
-    crate::say!("      read as CRC failures, not as a range problem.");
 }
