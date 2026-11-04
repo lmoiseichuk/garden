@@ -25,13 +25,27 @@
 # is plugged in, which is where the truth is. Recorded, they are what lets it
 # cut a board that has stopped enumerating.
 #
-# ## owner
+# ## owner, and serial
 #
 #   owner=<project>   the project whose board it is: the name of its directory,
 #                     `moisture`, `lightning`, `color_point`. Any other
 #                     project's scripts refuse it, and so does a script run
-#                     from no project at all. An entry with no owner is the
-#                     bench's, any project's to use.
+#                     from no project at all. **Every entry needs one**: an
+#                     entry without is refused to everybody, so that a list in
+#                     the old format cannot open every board on it.
+#   serial=<serial>   the USB serial of a console reached through a bridge with
+#                     a serial of its own -- a CH343 -- which is not the board's
+#                     MAC. It lets a port be traced to its board without opening
+#                     it. A CH340 has no serial at all, and its port is refused
+#                     by every check that asks which board is behind it.
+#
+# ## What is refused
+#
+# `board.sh` refuses -- by MAC, wherever the board is plugged in -- a board that
+# is flagged `forbidden`, owned by another project, has no owner, or is not on
+# this list; and a port whose board it cannot tell. Every one of those fails
+# closed, because the board that must not be touched is exactly the one a
+# confused invocation would otherwise reach.
 #
 # ## flags
 #
@@ -40,8 +54,10 @@
 #               interruption costs more than the convenience of reaching it.
 #               The text after `#` is quoted back when a script refuses.
 #
-# A bare `power.sh` with no name takes the asking project's first entry.
+# `board_mac` with no name, as a project's flash script uses it, takes the
+# asking project's first entry. `power.sh cycle` always needs a name.
 
 # name       MAC                  flags       owner            # why
 example      AA:BB:CC:DD:EE:FF                owner=moisture
-# other      11:22:33:44:55:66    forbidden   owner=lightning  # somebody else's, and running
+# bridged    11:22:33:44:55:66                owner=irrigation  serial=0123456789  # a console through a CH343
+# other      11:22:33:44:55:66    forbidden   owner=lightning   # somebody else's, and running

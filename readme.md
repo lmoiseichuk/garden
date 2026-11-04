@@ -52,12 +52,22 @@ about the same boards. Now there is one:
 |---|---|
 | `devices.list` | **the bench's boards, every project's**: `name MAC [hub port] [flags] owner=<project> [# why]`. Gitignored: the MACs are this bench's, never a repository's |
 | `devices.list.example` | the format, and what `owner=` and `forbidden` mean |
-| `tools/board.sh` | sourced by scripts: a board's MAC, name, location, flags and owner -- and whether the asking project may touch it |
+| `tools/board.sh` | sourced by scripts: a board's MAC, name, location, flags and owner; whether the asking project may touch it (`board_forbidden`); which board is behind a port, read from sysfs without opening it (`board_of_port`, `board_port_of`); and whether the project may open a port (`board_port_forbidden`) |
+| `tools/board.py` | the same answers for a Python tool -- it runs `board.sh`'s functions and decides nothing itself, so there is one rule, not two |
 | `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows every board, its owner and whether it is present |
 
-**A board another project owns is refused**, as one flagged `forbidden` is --
-by MAC, so the refusal holds wherever the board is plugged in. A script run
-from no project at all refuses every owned board: failing closed is the point.
+**Refused, every one failing closed:** a board flagged `forbidden`; another
+project's; one whose entry has no owner (a list in the old format); one not on
+the list; no board named at all; and a port whose board cannot be told -- no
+such port, no USB serial behind it, or a serial no entry claims. By MAC, so a
+refusal holds wherever the board is plugged in, and run from no project at all
+everything is refused. The board that must not be touched is exactly the one a
+confused invocation would otherwise reach.
+
+**Ask before opening, every time.** Opening a port restarts most of these
+boards, so a tool asks `board_port_forbidden` (or `board.port_refusal`) about
+the port it is about to open, immediately before opening it -- not once at the
+start of a run, while ttyACM numbers move underneath it.
 
 A project links its `devices.list` to this one and keeps its `tools/power.sh`
 and `tools/board.sh` as two-line wrappers that name the project and run

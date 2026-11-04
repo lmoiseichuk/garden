@@ -166,6 +166,17 @@ location of every board that IS visible, which is how to find them while it is."
     [ "$hub" = "-" ] && die "$mac is on a root port -- no switchable hub above it"
 
     echo "power: cycling $mac ($(board_name_of "$mac")) -- hub $hub port $port, $tty"
+
+    # **Who else is on that hub, said before the cut.** The hub switches its
+    # ports one at a time -- measured, though it reports itself `ganged` -- but
+    # measured once is not "cannot happen", and the neighbour may be another
+    # project's running board. Only boards with a MAC for a USB serial show
+    # here; a CH340 has none, and is not seen.
+    local neighbour_mac neighbour_port
+    while read -r neighbour_mac _ neighbour_port _; do
+        [ -n "$neighbour_mac" ] || continue
+        echo "power:   also on hub $hub: $(board_name_of "$neighbour_mac" || true) on port $neighbour_port -- not cut"
+    done < <(inventory | awk -v h="$hub" -v p="$port" '$2 == h && $3 != p')
     if [ "$source" = "devices.list" ]; then
         # Cutting a port on trust: say what is actually on it, if anything, so a
         # board that has been replugged elsewhere cannot be cut by proxy.
