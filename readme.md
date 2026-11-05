@@ -74,7 +74,7 @@ so it is written once; the boards are not, and garden has no list of its own.
 | `tools/portlock.py` | one tool per board: `portlock.claim(port)` asks `board.py` whether the project may open the port, then takes the board's lock, before the port is opened; `python3 garden/tools/portlock.py <port>` does the same check for a shell script |
 | `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows the project's boards, where each is, and every other board it can see as not the project's |
 | `tools/privacy.py` | fails a release when a value from the project's `devices.list` or `private.list`, or a MAC- or coordinate-shaped string, is in a tracked file -- with `--recurse-submodules`, in its garden too |
-| `tools/licences.py` | what a built image carries of other people's work -- the crates it links, the Rust standard library, ESP-IDF and its third-party components -- as a Markdown notice, and with `--collect` the licence texts beside it; flags copyleft, missing and unknown licences |
+| `tools/licences.py` | optional, not a release step: what a built image carries of other people's work -- the crates it links, the Rust standard library, ESP-IDF and its third-party components -- as a Markdown notice, and with `--collect` the licence texts beside it, for a project that wants the full list; flags copyleft, missing and unknown licences |
 
 **Refused, every one failing closed:** a board not on the project's list; one
 flagged `forbidden`; no board named at all; no list; and a port whose board
@@ -209,77 +209,6 @@ the caller typed.
 what reads garden's files against each project's own list. Before a garden
 commit is pushed, move one project's submodule checkout to it and run that
 project's check.
-
-**A release regenerates its licence notice** right after it builds each image,
-with the same feature options, and puts it beside the image:
-
-```
-garden/tools/licences.py src/relay --collect release/relay/default/licences
-garden/tools/licences.py src/ls --no-default-features --features espnow --collect release/ls/field/licences
-garden/tools/licences.py src/mcp --target riscv32imac-esp-espidf --features chip-c5 --collect release/mcp/c5/licences
-```
-
-That writes `licences.md` -- the notice, naming the commit and the `Cargo.lock`
-it was made from, and the garden commit the tool ran from -- beside the texts
-it names: each linked crate's own licence files under `crates/`, the standard
-library's under `rust/`, and under `esp-idf/` ESP-IDF's `LICENSE`, the licence
-file of each third-party component the image links (lwIP, newlib,
-wpa_supplicant, FreeRTOS, Mbed TLS and the rest its `docs/en/COPYRIGHT.rst`
-lists), and in `esp-idf/sources/` the notices in the linked sources' own
-headers. Without `--collect` it only prints the notice. The directory is
-replaced only once the new notice is complete, so a refused run leaves the
-earlier one as it was. A run stopped by a signal removes its half-made copy;
-what a run killed outright leaves beside the directory (`.<name>.new-*`,
-`.<name>.old-*`) the next run removes, and says so, so none of it is committed
-with a release tree.
-
-* **Linked, or only used to build**, from `cargo tree --edges
-  normal,no-proc-macro`, which resolves features as the build does and leaves
-  out procedural macros. Build scripts, procedural macros and what they use are
-  listed apart: none of their code is in the image.
-* **The image itself is read**: its ELF symbols decide which ESP-IDF components
-  it links, and the bootloader the same build made is read the same way. An
-  image in the crate's target directory is checked against cargo's record of
-  the features it was built with, and refused if they are not the ones given;
-  `--image <elf>` names a released one instead. Either way the rustc the
-  image's `.comment` names must be the one the crate's toolchain resolves to,
-  and the ESP-IDF version its application description names the tree's, or
-  the run is refused; `RUSTUP_TOOLCHAIN` is dropped from the environment so
-  that the crate's `rust-toolchain.toml` decides. For an image given by path,
-  the notice says that its crate list, lock file and component match are the
-  checkout's and the build's as they are now.
-* **The sources' own notices**: COPYRIGHT.rst's list misses notices that the
-  linked files carry -- lwIP's per-file holders, the MINIX 3 Project's notice
-  in lwIP's TCP ISN hook, SiFive's in newlib's RISC-V string functions, the SD/MMC
-  driver's ISC notice, Cadence's in the Xtensa port, FreeRTOS's Amazon line.
-  So the header of every source whose object the image links is read
-  (`compile_commands.json` names each object's source), and every notice that
-  is not Espressif's own Apache-2.0 goes with the image, once per distinct
-  text, with the sources it covers. A header that only names its licence, or
-  points at a file, is matched to the licence file beside it. A prebuilt
-  library with no source is matched by its archive (Tensilica's libhal, from
-  COPYRIGHT.rst). It cannot see code that reached the image with no global
-  symbol of its own, or a notice below a file's first line of code.
-* **A managed component** is described as fetched from Espressif's component
-  registry, with the version, repository and commit its `idf_component.yml`
-  records; only the build's stub `main` is "generated by esp-idf-sys".
-* **Nothing it cannot find is made up.** A crate that ships no licence text
-  when its licence needs one, an ESP-IDF component with no text in the tree, a
-  `COPYRIGHT.rst` entry it has no rule for: each is flagged, exit status 1, and
-  **what is flagged has no text beside the image until the project supplies
-  it** in its own notice. Three texts ESP-IDF does not ship are carried, and
-  the notice says so: FreeBSD's net80211 header, from a named upstream commit;
-  SPDX's BSD-3-Clause text for a source the tree names by that identifier only
-  (TLSF, lwIP's FreeRTOS port); and SPDX's BSD-2-Clause-Views text for one that
-  names only the FreeBSD License (newlib's RISC-V string functions, SiFive's
-  and Red Hat's) -- each SPDX text with the holder lines the header gives.
-* **Read-only.** `--locked` and `--offline` for cargo, and git asked nothing
-  that writes to the checkout. A lock file cargo would change, a feature
-  mismatch, an image built by another rustc or against another ESP-IDF, or no
-  build to read is exit status 2.
-* **The project's own holder** comes from its repository's licence file as the
-  main line has it now, so a rebuild in a clone at an older commit names the
-  holder as the project does today.
 
 ## Using the crates
 

@@ -8,9 +8,10 @@
     garden/tools/licences.py <crate directory> --collect <directory>            # and gather the texts
     garden/tools/licences.py src/ls --no-default-features --features espnow --collect <directory>
 
-**Why a release needs it.** An image is our code and other people's: the Rust
-crates it links, the Rust standard library, and on an ESP32 all of ESP-IDF
-underneath. Their licences are permissive, but permissive is not "nothing to
+**Optional, not a release step.** Each project states its licences in its
+notice.md; this is for whoever wants the full list. An image is our code and
+other people's: the Rust crates it links, the Rust standard library, and on an
+ESP32 all of ESP-IDF underneath. Their licences are permissive, but permissive is not "nothing to
 do": MIT, BSD, ISC and Apache-2.0 all ask that the licence text and its
 copyright lines go with every copy, binaries included. That list changes with
 every lock file and every ESP-IDF version, so it is generated, not typed.
