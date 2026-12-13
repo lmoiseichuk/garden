@@ -253,13 +253,13 @@ build the projects that use it; the list is in each project's manifests (`grep
 
 **One `esp-idf-sys` in a firmware, and the ESP crates here say which they
 accept.** `esp-idf-sys` declares `links = "esp_idf"`, so one firmware can link
-only one version of it. `nvs`, `machine`, `restart` and `portal` ask for
-`esp-idf-hal` 0.46 exactly, which brings `esp-idf-sys` 0.37; a project on
-`esp-idf-svc` 0.53 -- which needs `esp-idf-sys` 0.38 -- cannot use them yet.
-`terminal` accepts a range, `>=0.46, <0.48`: 0.46 where a project is on it,
-0.47 (sys 0.38) under `esp-idf-svc` 0.53, measured by a color_point build with
-it linked in. Each of the others gets the same range when a project on 0.53
-first needs it, after the same build.
+only one version of it. `terminal`, `nvs`, `machine` and `restart` accept a
+range, `>=0.46, <0.48`: 0.46 where a project is on it, 0.47 (sys 0.38) under
+`esp-idf-svc` 0.53, measured by builds with them linked in, color_point's for
+`terminal` and propeller_prober's for the other three. `portal` still asks for
+`esp-idf-hal` 0.46 exactly, which brings `esp-idf-sys` 0.37, so a project on
+`esp-idf-svc` 0.53 cannot use it yet; it gets the same range when such a
+project first needs it, after the same build.
 
 **Not a workspace**, for the reason moisture gives: each crate is built from
 inside the project that uses it, with that project's toolchain and

@@ -7,7 +7,11 @@ license = "MIT"
 description = "ESP-IDF non-volatile storage, with the handle closed by the type rather than by the caller"
 
 [dependencies]
-esp-idf-hal = "0.46"
+# **A range, not one version**, as `terminal` takes: 0.46 (esp-idf-sys 0.37) for
+# moisture and irrigation, 0.47 (sys 0.38) under esp-idf-svc 0.53, which
+# propeller_prober's ESP32-P4 needs. Cargo's `links` rule allows one
+# esp-idf-sys in a build; a project's lock file decides which it gets.
+esp-idf-hal = ">=0.46, <0.48"
 
 [profile.release]
 opt-level = "z"
