@@ -17,6 +17,7 @@ piece that moves here brings its notice with it.
 | `portal` | the access point a button raises: its credentials, its 60 s window, the web server and the captive portal at 192.168.4.1 | |
 | `nvs` | ESP-IDF non-volatile storage -- `Namespace` closes its handle on drop | |
 | `clock` | civil dates and the `[[[YYYY]MM]DD]HHMM` grammar | `cargo test` |
+| `channels` | channels between threads, with the interface of std's `mpsc`, in which nobody spins; nothing but `std` | `cargo test` |
 | `machine` | the machine id an ESP32 derives from its MAC, and how a MAC is printed | |
 | `restart` | why the board last restarted, by name, and the task watchdog on a main loop | |
 | `buildstamp` | the firmware version string, `<major>.<minor>.<commit>`, for a build script | |
@@ -39,6 +40,10 @@ component_dirs = ["../../garden/wifi_bootstrap"]
 [env]
 EXTRA_COMPONENT_DIRS = { value = "../../garden/wifi_bootstrap", relative = true }
 ```
+
+**On an ESP32 a channel between two threads is one of `channels`', never one of
+`std::sync::mpsc`'s.** With std's, a thread can wait for ever for a less urgent
+one on the same core, and the board stands still; the crate's own notes say how.
 
 **`msp` is the moisture network's wire format, and sealed sensors speak it.**
 Large sensors are deployed in water-sealed boxes, and reflashing one means
