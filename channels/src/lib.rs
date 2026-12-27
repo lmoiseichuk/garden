@@ -74,6 +74,21 @@
 //!
 //! ## How it is tested
 //!
+//! **On a board**, an ESP32-C3 with its one core at 160 MHz (2026-12-27): a thread of priority 15, woken
+//! at random moments by a timer, against one of priority 5 at the other end. How often the urgent one
+//! went into the channel and did not come back, until a third thread above both lowered its priority:
+//!
+//! | between the two threads | with std's | with these |
+//! |---|---|---|
+//! | the urgent one takes what the other sends without a pause | 196 of 1 422 | 0 of 22 426 |
+//! | the urgent one sends until it is full, the other takes without a pause | 202 of 2 971 | 0 of 83 101 |
+//! | three buffers go round, one filled every 0.05 to 0.6 ms, about as fast as they are emptied | 69 of 239 723 | 0 of 245 850 |
+//! | the same ten times slower, as a radio receiver does it on a busy band | 2 of 79 140 | 0 of 5 995 |
+//!
+//! **What it costs there**: 10 us to put a message in or to take it out, where std's costs 3, and 1 us to
+//! look at an empty channel, where std's costs 2. Two hundred channels made, used and dropped left nothing
+//! behind in memory.
+//!
 //! **On the desktop** (tests/channels.rs, `cargo test`), both ends on threads of their own, many
 //! thousands of times. That checks the order of the steps, but not the memory orderings: an x86 desktop
 //! keeps its loads and stores in order whatever the code asks. **Miri**, Rust's interpreter, runs the
