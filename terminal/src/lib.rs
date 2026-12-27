@@ -32,6 +32,9 @@ use esp_idf_hal::sys;
 
 pub mod base64;
 mod crc;
+// Only for the port it is about: on a UART console nothing would use it.
+#[cfg(esp_idf_esp_console_usb_serial_jtag)]
+mod stall;
 mod store;
 
 pub use store::{backup, Restore, Store, CHUNK};
@@ -294,6 +297,10 @@ pub struct Terminal {
     /// `uart_driver_install` when the console is a UART -- so a failure
     /// can be named.
     install_error: i32,
+    /// Gets the port going again after a cable went in at the wrong moment --
+    /// see `stall.rs`. A UART has no such moment.
+    #[cfg(esp_idf_esp_console_usb_serial_jtag)]
+    stall: stall::Stall,
 }
 
 impl Terminal {
@@ -340,6 +347,8 @@ impl Terminal {
             after_carriage_return: false,
             input_available: installed,
             install_error: installed_code,
+            #[cfg(esp_idf_esp_console_usb_serial_jtag)]
+            stall: stall::Stall::default(),
         }
     }
 
@@ -374,7 +383,13 @@ impl Terminal {
     ///
     /// Returns `None` when nothing complete is waiting, which is the common case
     /// and not a failure.
+    ///
+    /// **Call it at every turn of the main loop**, also in a device that is not
+    /// typed at: on USB it is what notices a port that stopped sending
+    /// (`stall.rs`).
     pub fn poll(&mut self) -> Option<String> {
+        #[cfg(esp_idf_esp_console_usb_serial_jtag)]
+        self.stall.look();
         let mut byte = [0u8; 1];
         loop {
             let Ok(1) = std::io::stdin().read(&mut byte) else {
