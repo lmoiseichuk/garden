@@ -41,6 +41,9 @@ drawn in every one that has both its pads. So two parts may share a reference, s
 which a device has one, and a wire that both have is one row of the page. A section's drawing shows
 each of its wires once: a layout that would only repeat what the ones before it show is left out.
 
+What each of them can have besides, such as one of several modules, needs no layout for every pair: an
+`addition` is a layout of its own with the board and what can be wired to it.
+
 How the wires find their way
 ----------------------------
 Every pad sits on a grid point. Each wire is routed in turn with A*, a shortest-path search that also
@@ -132,12 +135,14 @@ class Part:
 class Layout:
     """Where the parts stand: for each the x and y of its upper left corner, in px and on the grid,
     and its turn in degrees, clockwise by quarters. `size` is the room for the parts and the wires
-    between them, on the grid too. The title is for a project that has more than one layout."""
+    between them, on the grid too. The title is for a project that has more than one layout. An
+    `addition` is not a way to build it: it shows what the others can have besides."""
 
-    def __init__(self, places, size, title=""):
+    def __init__(self, places, size, title="", addition=False):
         self.places = places
         self.size = size
         self.title = title
+        self.addition = addition
         refs = [part.ref for part in places]
         if len(set(refs)) < len(refs):
             raise ValueError(f"a reference stands twice in one layout: {', '.join(refs)}")
@@ -1564,9 +1569,13 @@ def drawings(project, page, benches, columns, also):
     subtitle = ("From above, not to scale: each part drawn roughly as it looks, its pads by their printed "
                 "names; each wire is one row of a table in pinmap.md.")
     counts = f"{len(parts)} parts, {total} connections"
+    additions = sum(bench.layout.addition for bench in benches)
     if len(benches) > 1:
-        subtitle += " Each frame is one way to build it, complete."
-        counts += f", {len(benches)} ways to build it"
+        subtitle += " Each frame is one way to build it, complete"
+        subtitle += ", but for the last ones: they show what it can have besides." if additions else "."
+        counts += f", {len(benches) - additions} ways to build it"
+    if additions:
+        counts += f", {additions} frames with what it can have besides"
     caption = f"{counts}. {source}"
     yield whole, drawing(page, benches, columns, f"{project}: the wiring", subtitle, caption), caption
     for section, file_name in page.pictures.items():
