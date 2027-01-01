@@ -1,0 +1,14 @@
+[package]
+name = "threads"
+version = "0.1.0"
+authors = ["Leonid Moiseichuk"]
+edition = "2021"
+license = "MIT"
+description = "Starting a thread with its name, its priority and its stack, and finding out how much of the stack it uses"
+
+[dependencies]
+# **A range, not one version**, as `terminal` takes: a project's lock file decides which it gets.
+esp-idf-hal = ">=0.46, <0.48"
+
+[profile.release]
+opt-level = "z"
