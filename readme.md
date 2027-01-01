@@ -19,7 +19,7 @@ piece that moves here brings its notice with it.
 | `clock` | civil dates and the `[[[YYYY]MM]DD]HHMM` grammar | `cargo test` |
 | `channels` | channels between threads, with the interface of std's `mpsc`, in which nobody spins; nothing but `std` | `cargo test` |
 | `settings` | a device's settings in one table: what each may be, its default, how a typed value is checked and tidied, and what the console's `get` prints; nothing but `std` | `cargo test` |
-| `controls` | a push button, a rotary knob and a hand over a gesture sensor: what their contacts or light meters say in, what the user did out -- short or held, so many clicks this way, a swipe to the left, a push; nothing but `std` | `cargo test` |
+| `controls` | a push button, a rotary knob, a hand over a gesture sensor and a finger on a touch screen: what their contacts, light meters or panel say in, what the user did out -- short or held, so many clicks this way, a swipe to the left, a push, a tap at this place; nothing but `std` | `cargo test` |
 | `threads` | starting a thread with its name, its priority and its stack, and how much of the stack it never used | |
 | `machine` | the machine id an ESP32 derives from its MAC, and how a MAC is printed | |
 | `restart` | why the board last restarted, by name, and the task watchdog on a main loop | |
