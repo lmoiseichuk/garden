@@ -1,0 +1,14 @@
+[package]
+name = "webparts"
+version = "0.1.0"
+authors = ["Leonid Moiseichuk"]
+edition = "2021"
+license = "MIT"
+description = "What a small web server on a board needs, without the server: an address taken apart, JSON written, and a phone led to the page on the board's own Wi-Fi"
+
+# **Nothing but std**, so it builds for every ESP32 whatever its ESP-IDF, takes
+# no part in the one-hal rule, and is tested on the desktop with `cargo test`.
+[dependencies]
+
+[profile.release]
+opt-level = "z"
