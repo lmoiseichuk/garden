@@ -1,10 +1,12 @@
 //! garden project, Copyright (c) 2026, 2027 Leonid Moiseichuk under MIT License
 //!
-//! **Buttons, and knobs with two contacts.** What the pins did becomes what the hand did: a short
-//! press, a long one, a step to the right. The firmware reads the pins every few milliseconds and
-//! hands over what it found; nothing here knows any hardware.
+//! **Buttons, knobs with two contacts, and a hand over a gesture sensor** ([`swipe`]). What the pins did
+//! becomes what the hand did: a short press, a long one, a step to the right. The firmware reads the
+//! pins every few milliseconds and hands over what it found; nothing here knows any hardware.
 //!
 //! Grown in lab_thermometer, moved here for plane_radar.
+
+pub mod swipe;
 
 /// A contact has to stay the same this long to count: they bounce for a few milliseconds.
 const STEADY_MS: u64 = 15;
