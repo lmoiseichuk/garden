@@ -20,12 +20,21 @@
 //! than merely untidy. So a request pushes a line onto a queue; the device's
 //! main loop drains it where the console has always run, and the page sees the
 //! effect on its next poll.
+//!
+//! ## On the board's own Wi-Fi, and on a network it has joined
+//!
+//! [`start`] is for the board's own access point: whatever a phone asks for,
+//! by whatever name, leads to the page. [`start_as_guest`] is for a network the
+//! board has joined as a client: the same pages and nothing else -- names there
+//! are other machines' business, and a page that does not exist is a 404.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use esp_idf_hal::sys;
+
+use crate::visitor::is_welcome;
 
 /// Where the access point answers.
 ///
@@ -210,11 +219,17 @@ fn dns_answer(query: &[u8]) -> Option<Vec<u8>> {
     Some(answer)
 }
 
+/// Whether every request leads to the page: on the board's own Wi-Fi only.
+static LEADS_TO_THE_PAGE: AtomicBool = AtomicBool::new(true);
+
 /// Answer a captive-portal probe with a redirect to the page.
 ///
 /// A 302 rather than a 511 or a page of its own: every platform follows it, and
 /// what should happen is exactly what a redirect means.
 unsafe extern "C" fn serve_portal(request: *mut sys::httpd_req_t) -> sys::esp_err_t {
+    if !LEADS_TO_THE_PAGE.load(Ordering::Relaxed) {
+        return sys::httpd_resp_send_err(request, sys::httpd_err_code_t_HTTPD_404_NOT_FOUND, c"no such page".as_ptr());
+    }
     sys::httpd_resp_set_status(request, c"302 Found".as_ptr());
     sys::httpd_resp_set_hdr(request, c"Location".as_ptr(), c"http://192.168.4.1/".as_ptr());
     // A body of length zero, which `httpd_resp_send` spells as a null pointer.
@@ -500,11 +515,49 @@ unsafe extern "C" fn serve_page(request: *mut sys::httpd_req_t) -> sys::esp_err_
     sys::httpd_resp_send(request, site.page.as_ptr(), site.page.len() as isize)
 }
 
+/// One header of a request, as text. `None` when it is not there, or longer
+/// than any that this server acts on.
+unsafe fn header(request: *mut sys::httpd_req_t, name: &core::ffi::CStr) -> Option<String> {
+    let mut value = [0u8; 128];
+    let found = sys::httpd_req_get_hdr_value_str(
+        request,
+        name.as_ptr(),
+        value.as_mut_ptr() as *mut core::ffi::c_char,
+        value.len(),
+    );
+    match found {
+        sys::ESP_OK => core::ffi::CStr::from_bytes_until_nul(&value).ok()?.to_str().ok().map(str::to_owned),
+        _ => None,
+    }
+}
+
+/// Refuse a request that another site's page sent -- see `visitor`. `Some` is
+/// the answer already given.
+unsafe fn refuse_strangers(request: *mut sys::httpd_req_t) -> Option<sys::esp_err_t> {
+    // An `Origin` too long to read is not the board's own either.
+    let sent = sys::httpd_req_get_hdr_value_len(request, c"Origin".as_ptr()) > 0;
+    let origin = match sent {
+        true => Some(header(request, c"Origin").unwrap_or_default()),
+        false => None,
+    };
+    if is_welcome(header(request, c"Host").as_deref(), origin.as_deref()) {
+        return None;
+    }
+    Some(sys::httpd_resp_send_err(
+        request,
+        sys::httpd_err_code_t_HTTPD_403_FORBIDDEN,
+        c"only the board's own page, opened by its address or its name at home".as_ptr(),
+    ))
+}
+
 /// Answer with the whole state as JSON.
 unsafe extern "C" fn serve_state(request: *mut sys::httpd_req_t) -> sys::esp_err_t {
     let Some(site) = site() else {
         return serve_portal(request);
     };
+    if let Some(refused) = refuse_strangers(request) {
+        return refused;
+    }
     let since = query_number(request, "since").unwrap_or(0);
     let body = (site.state)(since);
     sys::httpd_resp_set_type(request, c"application/json".as_ptr());
@@ -516,6 +569,9 @@ unsafe extern "C" fn serve_detail(request: *mut sys::httpd_req_t) -> sys::esp_er
     let Some(detail) = site().and_then(|site| site.detail) else {
         return serve_portal(request);
     };
+    if let Some(refused) = refuse_strangers(request) {
+        return refused;
+    }
     let Some(machine_id) = query_hex(request, "id") else {
         sys::httpd_resp_set_status(request, c"400 Bad Request".as_ptr());
         return sys::httpd_resp_send(request, c"want ?id=".as_ptr() as *const u8, 9);
@@ -527,6 +583,9 @@ unsafe extern "C" fn serve_detail(request: *mut sys::httpd_req_t) -> sys::esp_er
 
 /// Take a command line from the page and queue it.
 unsafe extern "C" fn accept_command(request: *mut sys::httpd_req_t) -> sys::esp_err_t {
+    if let Some(refused) = refuse_strangers(request) {
+        return refused;
+    }
     let length = (*request).content_len;
     // A command line is short. Anything longer is a mistake or an attack, and
     // either way refusing it costs nothing.
@@ -549,7 +608,8 @@ unsafe extern "C" fn accept_command(request: *mut sys::httpd_req_t) -> sys::esp_
         return sys::httpd_resp_send(request, c"not utf-8".as_ptr() as *const u8, 9);
     };
 
-    println!("web:  queued `{}`", line.trim());
+    // Its first word only: a command may carry a password.
+    println!("web:  queued `{}`", line.split_whitespace().next().unwrap_or(""));
     match enqueue(line.trim()) {
         true => sys::httpd_resp_send(request, c"queued".as_ptr() as *const u8, 6),
         false => {
@@ -597,6 +657,35 @@ pub fn start() -> bool {
     if running() {
         return true;
     }
+    if !serve(true) {
+        return false;
+    }
+
+    // The portal's other half. A thread rather than another httpd handler,
+    // because DNS is UDP and the HTTP server does not speak it.
+    if let Err(e) = std::thread::Builder::new()
+        .stack_size(4096)
+        .name("dns".to_owned())
+        .spawn(serve_dns)
+    {
+        println!("web:  no DNS thread ({e}) -- the page will not open itself");
+    }
+
+    println!("web:  serving on {URL}/ -- and answering DNS, so phones open it themselves");
+    true
+}
+
+/// Start the HTTP server alone, on a network the board has joined as a client.
+///
+/// Idempotent as [`start`] is. A device that goes from one to the other calls
+/// [`stop`] in between.
+pub fn start_as_guest() -> bool {
+    running() || serve(false)
+}
+
+/// The HTTP server itself, and whether every request leads to its page.
+fn serve(leads_to_the_page: bool) -> bool {
+    LEADS_TO_THE_PAGE.store(leads_to_the_page, Ordering::Relaxed);
 
     let mut config: sys::httpd_config_t = unsafe { core::mem::zeroed() };
     // `HTTPD_DEFAULT_CONFIG` is a C macro, so bindgen does not emit it and every
@@ -648,18 +737,6 @@ pub fn start() -> bool {
     }
 
     SERVER.store(handle as usize, Ordering::Relaxed);
-
-    // The portal's other half. A thread rather than another httpd handler,
-    // because DNS is UDP and the HTTP server does not speak it.
-    if let Err(e) = std::thread::Builder::new()
-        .stack_size(4096)
-        .name("dns".to_owned())
-        .spawn(serve_dns)
-    {
-        println!("web:  no DNS thread ({e}) -- the page will not open itself");
-    }
-
-    println!("web:  serving on {URL}/ -- and answering DNS, so phones open it themselves");
     true
 }
 

@@ -12,7 +12,7 @@ description = "The access point a person raises by pressing a button: its creden
 # `console`. This owns the *access point*; what each device serves over it stays
 # with the device.
 [dependencies]
-esp-idf-hal = "0.46"
+esp-idf-hal = ">=0.46, <0.48"
 # No radio configuration here, deliberately: the device brings WiFi up and sets
 # the access point's channel and auth mode itself, because when and on which
 # band is its own decision -- moisture's panel moves to 5 GHz, its relay raises

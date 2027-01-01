@@ -14,7 +14,7 @@ piece that moves here brings its notice with it.
 | Crate | What it owns | Host-tested |
 |---|---|---|
 | `terminal` | the serial console: line reader, command table, `say!` and its copy to a web page, backup/restore, base64 | `tests/host/` |
-| `portal` | the access point a button raises: its credentials, its 60 s window, the web server and the captive portal at 192.168.4.1 | |
+| `portal` | the access point a button raises: its credentials, its 60 s window, the web server and the captive portal at 192.168.4.1; the same server on a network the board has joined, and who may send it commands there | `tests/host/` |
 | `nvs` | ESP-IDF non-volatile storage -- `Namespace` closes its handle on drop | |
 | `clock` | civil dates and the `[[[YYYY]MM]DD]HHMM` grammar | `cargo test` |
 | `channels` | channels between threads, with the interface of std's `mpsc`, in which nobody spins; nothing but `std` | `cargo test` |
@@ -260,13 +260,11 @@ build the projects that use it; the list is in each project's manifests (`grep
 
 **One `esp-idf-sys` in a firmware, and the ESP crates here say which they
 accept.** `esp-idf-sys` declares `links = "esp_idf"`, so one firmware can link
-only one version of it. `terminal`, `nvs`, `machine` and `restart` accept a
-range, `>=0.46, <0.48`: 0.46 where a project is on it, 0.47 (sys 0.38) under
-`esp-idf-svc` 0.53, measured by builds with them linked in, color_point's for
-`terminal` and propeller_prober's for the other three. `portal` still asks for
-`esp-idf-hal` 0.46 exactly, which brings `esp-idf-sys` 0.37, so a project on
-`esp-idf-svc` 0.53 cannot use it yet; it gets the same range when such a
-project first needs it, after the same build.
+only one version of it. `terminal`, `nvs`, `machine`, `restart` and `portal`
+accept a range, `>=0.46, <0.48`: 0.46 where a project is on it, 0.47 (sys 0.38)
+under `esp-idf-svc` 0.53, measured by builds with them linked in, color_point's
+for `terminal`, propeller_prober's for the next three and plane_radar's for
+`portal`.
 
 **Not a workspace**, for the reason moisture gives: each crate is built from
 inside the project that uses it, with that project's toolchain and
@@ -276,4 +274,5 @@ them. The host-tested crates are tested from their own directories:
 ```
 cd clock && cargo test
 cd terminal/tests/host && for t in *.rs; do rustc --edition 2021 -o /tmp/${t%.rs} "$t" && /tmp/${t%.rs}; done
+cd portal/tests/host && rustc --edition 2021 -o /tmp/visitor visitor.rs && /tmp/visitor
 ```
