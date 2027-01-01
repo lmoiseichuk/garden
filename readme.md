@@ -19,7 +19,6 @@ piece that moves here brings its notice with it.
 | `clock` | civil dates and the `[[[YYYY]MM]DD]HHMM` grammar | `cargo test` |
 | `channels` | channels between threads, with the interface of std's `mpsc`, in which nobody spins; nothing but `std` | `cargo test` |
 | `settings` | a device's settings in one table: what each may be, its default, how a typed value is checked and tidied, and what the console's `get` prints; nothing but `std` | `cargo test` |
-| `webparts` | what a small web server needs without the server: a request's address taken apart, JSON written, and the name server's answer that leads a phone to the page on the board's own Wi-Fi; nothing but `std` | `cargo test` |
 | `machine` | the machine id an ESP32 derives from its MAC, and how a MAC is printed | |
 | `restart` | why the board last restarted, by name, and the task watchdog on a main loop | |
 | `buildstamp` | the firmware version string, `<major>.<minor>.<commit>`, for a build script | |
