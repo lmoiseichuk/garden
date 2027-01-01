@@ -173,6 +173,20 @@ impl Namespace {
         }
     }
 
+    /// Read a `u8`, or `None` if the key is absent.
+    ///
+    /// What Arduino's `Preferences` keep a yes or no as, and so what a firmware
+    /// needs that takes over the settings of one written with them.
+    pub fn get_u8(&self, key: &CStr) -> Option<u8> {
+        let mut value = 0u8;
+        // SAFETY: a `u8` out-parameter that lives for the call.
+        let err = unsafe { sys::nvs_get_u8(self.handle, key.as_ptr(), &mut value) };
+        match err {
+            ESP_OK => Some(value),
+            _ => None,
+        }
+    }
+
     /// Stage a `u32`. Not durable until [`commit`](Self::commit).
     pub fn set_u32(&self, key: &CStr, value: u32) -> Result<(), EspError> {
         self.writable()?;
@@ -249,6 +263,13 @@ impl Namespace {
             sys::ESP_ERR_NVS_NOT_FOUND => Ok(()),
             other => check(other),
         }
+    }
+
+    /// Erase everything in the namespace. Not durable until [`commit`](Self::commit).
+    pub fn erase_all(&self) -> Result<(), EspError> {
+        self.writable()?;
+        // SAFETY: a plain call on a handle this value owns.
+        check(unsafe { sys::nvs_erase_all(self.handle) })
     }
 
     /// Make pending writes durable.
