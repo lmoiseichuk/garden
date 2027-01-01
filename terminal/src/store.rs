@@ -336,12 +336,16 @@ impl Restore {
         crate::say!("         /cancel abandons the file in progress, /exit leaves");
     }
 
-    /// Feed one line to a restore in progress.
-    pub fn line(&mut self, line: &str, store: &mut dyn Store) {
+    /// Feed one line to a restore in progress. Gives whether it was taken: false where the answer is a
+    /// `nak`, or a file that is whole and could not be written.
+    ///
+    /// A device can also take one of these lines as a command of its own, without [`Restore::arm`]. Then
+    /// this tells it how that command went.
+    pub fn line(&mut self, line: &str, store: &mut dyn Store) -> bool {
         // **A blank line means nothing here**, deliberately -- see the module
         // header. It used to commit a file, which made a stray one destructive.
         if line.is_empty() {
-            return;
+            return true;
         }
 
         if line == "/exit" {
@@ -357,7 +361,7 @@ impl Restore {
             }
             self.armed = false;
             crate::say!("restore: done");
-            return;
+            return true;
         }
 
         if line == "/cancel" {
@@ -368,12 +372,12 @@ impl Restore {
                 }
                 None => crate::say!("restore: nothing open to cancel"),
             }
-            return;
+            return true;
         }
 
         let Some(chunk) = parse_chunk(line) else {
             crate::say!("nak 0 want name,from,to,total:base64");
-            return;
+            return false;
         };
 
         // A new name commits nothing implicitly. **The previous file is
@@ -388,11 +392,11 @@ impl Restore {
         if self.open.is_none() {
             if chunk.from != 0 {
                 crate::say!("nak 0 {} starts at {}, not 0", chunk.name, chunk.from);
-                return;
+                return false;
             }
             if !store.begin(chunk.name) {
                 crate::say!("nak 0 {} cannot be opened here", chunk.name);
-                return;
+                return false;
             }
             self.open = Some(Open {
                 name: chunk.name.to_owned(),
@@ -408,30 +412,30 @@ impl Restore {
         // resume rather than leaving the sender to guess.
         if chunk.from != open.written {
             crate::say!("nak {} expected offset {}", open.written, open.written);
-            return;
+            return false;
         }
         if chunk.total != open.total {
             crate::say!("nak {} total changed mid-file", open.written);
-            return;
+            return false;
         }
 
         let Some(bytes) = base64::decode(chunk.payload) else {
             crate::say!("nak {} damaged base64", open.written);
-            return;
+            return false;
         };
         if chunk.to - chunk.from != bytes.len() {
             crate::say!("nak {} says {} bytes, decodes to {}", open.written, chunk.to - chunk.from, bytes.len());
-            return;
+            return false;
         }
         if chunk.to > open.total {
             crate::say!("nak {} runs past the stated total {}", open.written, open.total);
-            return;
+            return false;
         }
         if !store.append(&bytes) {
             store.abandon();
             self.open = None;
             crate::say!("nak 0 write failed -- {} abandoned", chunk.name);
-            return;
+            return false;
         }
 
         open.written = chunk.to;
@@ -447,11 +451,14 @@ impl Restore {
             let name = self.open.take().expect("open above").name;
             match store.commit() {
                 Some(size) => crate::say!("restore: {name} written, {size} bytes"),
-                None => crate::say!("restore: {name} FAILED to commit"),
+                None => {
+                    crate::say!("restore: {name} FAILED to commit");
+                    return false;
+                }
             }
         }
+        true
     }
-
 }
 
 impl Default for Restore {

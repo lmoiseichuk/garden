@@ -662,13 +662,13 @@ pub struct Restoring<'a> {
 }
 
 impl Restoring<'_> {
-    /// Feed one line to a restore in progress.
+    /// Feed one line to a restore in progress, and hear whether it was taken.
     ///
     /// By value, so the two borrows move out together — `state.line(line,
     /// store)` on a live `Restoring` would be borrowing one field while moving
     /// the other.
-    pub fn line(self, line: &str) {
-        self.state.line(line, self.store);
+    pub fn line(self, line: &str) -> bool {
+        self.state.line(line, self.store)
     }
 }
 
