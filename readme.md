@@ -84,6 +84,7 @@ so it is written once; the boards are not, and garden has no list of its own.
 | `tools/power.sh` | cut and restore a board's USB power by MAC; `list` shows the project's boards, where each is, and every other board it can see as not the project's |
 | `tools/privacy.py` | fails a release when a value from the project's `devices.list` or `private.list`, or a MAC- or coordinate-shaped string, is in a tracked file -- with `--recurse-submodules`, in its garden too |
 | `tools/licences.py` | optional, not a release step: what a built image carries of other people's work -- the crates it links, the Rust standard library, ESP-IDF and its third-party components -- as a Markdown notice, and with `--collect` the licence texts beside it, for a project that wants the full list; flags copyleft, missing and unknown licences |
+| `tools/wiring.py` | the drawings of a project's wiring page: reads the pins and the wires from the tables of `doc/pinmap.md`, stops where the two differ, finds every wire's way and writes `wiring*.svg`; the project's own `tools/wiring.py` loads it and says only how its parts look and where they stand |
 
 **Refused, every one failing closed:** a board not on the project's list; one
 flagged `forbidden`; no board named at all; no list; and a port whose board
