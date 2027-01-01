@@ -46,7 +46,7 @@ pub type Light = [u8; 4];
 /// Fewer readings than this are no hand, but a shadow or a fly.
 const LEAST: u32 = 8;
 /// The middles of two sides have to be so far apart, in thousandths of the time that the hand was there. In
-/// 24 swipes of the same hand they were 78 to 200 apart, and in its pushes up to 30.
+/// the recorded swipes of one hand they were 79 to 196 apart, and in its pushes up to 40.
 const APART: i32 = 50;
 /// A push ends so near that one side at least has as much light as this.
 const NEAR: u8 = 200;
