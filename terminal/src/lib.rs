@@ -146,6 +146,15 @@ const TX_BUFFER: u32 = 256;
 // * **Set** on every moisture board built on an ESP32-C3 or ESP32-C5 -- each
 //   device's `sdkconfig.defaults` says so -- and their console is the chip's
 //   own USB port.
+//
+//   **Such a board keeps ESP-IDF's 100 ticks a second.** With
+//   `CONFIG_FREERTOS_HZ=1000` ESP-IDF v5.5.5 takes the computer for gone
+//   several times a minute, for a tick each time, and throws away the lines
+//   printed in it without an error: one answer in some hundreds came without
+//   its `ok`. It looks at every tick whether another of the computer's 1,000
+//   frames a second has begun, and after a few ticks without one it is sure;
+//   at 100 ticks there are ten in each. Mended in ESP-IDF's main branch
+//   (`usb_serial_jtag_connection_monitor.c`).
 // * **Unset** where the console is UART0 behind a USB-to-UART bridge: the
 //   wingman's classic ESP32, which has no USB peripheral of any kind, and the
 //   irrigation controller's ESP32-C6, which has one but whose console is the
