@@ -318,9 +318,12 @@ pub fn transcribe(line: &str) {
 /// only the last few, so a page away longer than the buffer must not ask for
 /// lines that have been dropped.
 pub fn transcript_json(since: usize) -> (usize, String) {
-    let produced = PRODUCED.load(Ordering::Relaxed);
+    let mut produced = since;
     let mut out = String::from("[");
     if let Ok(transcript) = TRANSCRIPT.lock() {
+        // Counted while nobody can add a line. Counted before, one that came in between would push the oldest
+        // unseen one out of the answer, and the page would never hear of it.
+        produced = PRODUCED.load(Ordering::Relaxed);
         let unseen = produced.saturating_sub(since).min(transcript.len());
         let first = transcript.len() - unseen;
         for (index, line) in transcript.iter().skip(first).enumerate() {
